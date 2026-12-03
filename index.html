@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RSA & LCS — Parallel Machine Simulators</title>
+<meta name="description" content="Interactive 3D simulators of the Longest Common Subsequence and of RSA on one core, an MPI cluster and a CUDA GPU, made to help understand the concepts.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191d'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2' fill='%23ff8a3d'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2' fill='%233a414c'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2' fill='%233a414c'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2' fill='%23ff8a3d'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #16191d; --ink2: #4a5260; --mute: #7d8592; --line: rgba(22, 25, 29, .1);
+    --page: #eef0f3; --card: #ffffff; --acc: #ff8a3d; --lcs: #ffad1f; --rsa: #ff6a1a;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--page); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 22px 0 10px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.01em; }
+  .logo { width: 28px; height: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .logo i { border-radius: 3px; background: #2b313a; } .logo i:nth-child(1), .logo i:nth-child(4) { background: var(--acc); }
+  .sig { margin-left: 4px; padding: 1px 7px; border-radius: 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, #16191d, #3a414c); }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; }
+  .lang button { border: 0; background: none; padding: 6px 11px; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--ink2); cursor: pointer; }
+  .lang button.on { background: var(--ink); color: #fff; }
+  .hero { padding: 42px 0 28px; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  h1 { margin: 8px 0 12px; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.1; letter-spacing: -.02em; }
+  .lede { max-width: 760px; margin: 0; font-size: 17px; color: var(--ink2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; padding: 8px 0 30px; }
+  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(20, 24, 32, .06); }
+  .shot { display: block; aspect-ratio: 16 / 10; width: 100%; object-fit: cover; object-position: center; border-bottom: 1px solid var(--line); background: #dfe3e8; }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .tag { align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #1b1300; }
+  .tag.lcs { background: #ffe2ad; } .tag.rsa { background: #ffd2b8; }
+  h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--ink2); }
+  ul { margin: 0; padding-left: 18px; color: var(--ink2); }
+  li { margin: 3px 0; }
+  .open { margin-top: auto; padding-top: 6px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border-radius: 11px; font-weight: 700; text-decoration: none; color: #fff; background: linear-gradient(#2a2f37, #16191d); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+  .btn:hover { filter: brightness(1.12); }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; padding: 6px 0 34px; }
+  .note { padding: 14px 16px; border-radius: 13px; background: rgba(255, 255, 255, .6); border: 1px solid var(--line); }
+  .note b { display: block; margin-bottom: 3px; }
+  .note span { color: var(--ink2); font-size: 14px; }
+  footer { padding: 18px 0 34px; border-top: 1px solid var(--line); color: var(--mute); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+  footer a { color: var(--ink2); }
+</style>
+</head>
+<body class="en">
+<div class="wrap">
+  <header>
+    <div class="bar">
+      <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span>Parallel Machine Simulators <span class="sig">by DAG</span></div>
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="fr">FR</button></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow" data-t="eyebrow">Parallel Programming · course labs</div>
+    <h1 data-t="title">See LCS and RSA run on one core, an MPI cluster and a GPU</h1>
+    <p class="lede" data-t="lede">Two interactive 3D simulators made to help understand the concepts: what each algorithm computes, where its parallelism is, and what every machine is doing at each step. Follow a guided scenario or try your own sequences, your own key and your own message.</p>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <img class="shot" src="docs/images/lcs.jpg" alt="LCS Machine Lab: the score matrix with the traceback drawn as arrows" loading="lazy">
+      <div class="body">
+        <span class="tag lcs">LCS</span>
+        <h2>LCS Machine Lab</h2>
+        <p data-t="lcsP">The Longest Common Subsequence by dynamic programming, cell by cell.</p>
+        <ul>
+          <li data-t="lcs1">The score matrix filled row by row, with the rule of every cell</li>
+          <li data-t="lcs2">MPI column strips: the pipeline, the halos, who computes and who waits</li>
+          <li data-t="lcs3">Three CUDA kernels: anti-diagonals and tiles in shared memory</li>
+          <li data-t="lcs4">The traceback drawn with arrows, and how the answer is read</li>
+        </ul>
+        <div class="open"><a class="btn" data-href="lcs/" href="lcs/"><span data-t="openLcs">Open the LCS simulator</span> →</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <img class="shot" src="docs/images/rsa.jpg" alt="RSA Parallel Machine Lab: the answer card of Exercise 1" loading="lazy">
+      <div class="body">
+        <span class="tag rsa">RSA</span>
+        <h2>RSA Parallel Machine Lab</h2>
+        <p data-t="rsaP">RSA from the keys to the attack, on four Mac minis and a Tesla T4.</p>
+        <ul>
+          <li data-t="rsa1">Your own p, q, r and message: key, encryption, decryption</li>
+          <li data-t="rsa2">The prime search: sieve, Miller–Rabin, an MPI master and its workers</li>
+          <li data-t="rsa3">Many blocks with Scatterv / Gatherv, or one GPU thread per block</li>
+          <li data-t="rsa4">The attack: factoring m by trial division, and why big keys resist</li>
+        </ul>
+        <div class="open"><a class="btn" data-href="rsa/" href="rsa/"><span data-t="openRsa">Open the RSA simulator</span> →</a></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="notes">
+    <div class="note"><b data-t="n1t">Runs in the browser</b><span data-t="n1">Nothing to install. Each simulator is a single page that also works offline once downloaded.</span></div>
+    <div class="note"><b data-t="n2t">Explained as it runs</b><span data-t="n2">A bar at the bottom says what is happening; at the end, a card shows how the result was obtained.</span></div>
+    <div class="note"><b data-t="n3t">Open source</b><span data-t="n3">The code is on GitHub under the MIT license; the pages rebuild with one command.</span></div>
+  </section>
+
+  <footer>
+    <span data-t="foot">Made during the labs of our Parallel Programming course.</span>
+    <span>by DAG</span>
+  </footer>
+</div>
+<script>
+  const FR = {
+    eyebrow: 'Programmation parallèle · travaux pratiques',
+    title: 'Voir LCS et RSA s’exécuter sur un cœur, un cluster MPI et un GPU',
+    lede: 'Deux simulateurs 3D interactifs pour aider à comprendre les concepts : ce que calcule chaque algorithme, où se trouve son parallélisme, et ce que fait chaque machine à chaque étape. Suivez un scénario guidé ou essayez vos propres séquences, votre propre clé et votre propre message.',
+    lcsP: 'La plus longue sous-séquence commune par programmation dynamique, cellule par cellule.',
+    lcs1: 'La matrice des scores remplie ligne par ligne, avec la règle de chaque cellule',
+    lcs2: 'Les bandes de colonnes MPI : le pipeline, les halos, qui calcule et qui attend',
+    lcs3: 'Trois noyaux CUDA : anti-diagonales et tuiles en mémoire partagée',
+    lcs4: 'La remontée dessinée avec des flèches, et comment lire la réponse',
+    openLcs: 'Ouvrir le simulateur LCS',
+    rsaP: 'RSA, des clés jusqu’à l’attaque, sur quatre Mac mini et une Tesla T4.',
+    rsa1: 'Vos propres p, q, r et message : clé, chiffrement, déchiffrement',
+    rsa2: 'La recherche des nombres premiers : crible, Miller–Rabin, un maître MPI et ses travailleurs',
+    rsa3: 'Beaucoup de blocs avec Scatterv / Gatherv, ou un thread GPU par bloc',
+    rsa4: 'L’attaque : factoriser m par divisions successives, et pourquoi les grandes clés résistent',
+    openRsa: 'Ouvrir le simulateur RSA',
+    n1t: 'Dans le navigateur', n1: 'Rien à installer. Chaque simulateur est une seule page, utilisable hors ligne une fois téléchargée.',
+    n2t: 'Expliqué pendant l’exécution', n2: 'Une barre en bas dit ce qui se passe ; à la fin, une carte montre comment le résultat a été obtenu.',
+    n3t: 'Code ouvert', n3: 'Le code est sur GitHub sous licence MIT ; les pages se reconstruisent en une commande.',
+    foot: 'Réalisé pendant les travaux pratiques de notre cours de programmation parallèle.',
+  };
+  const EN = {};
+  document.querySelectorAll('[data-t]').forEach((el) => (EN[el.dataset.t] = el.textContent));
+  const stored = (() => { try { return localStorage.getItem('sim-lang'); } catch { return null; } })();
+  let lang = new URLSearchParams(location.search).get('lang') || stored || ((navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+  function apply(l) {
+    lang = l === 'fr' ? 'fr' : 'en';
+    document.documentElement.lang = lang;
+    document.body.className = lang;
+    document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = (lang === 'fr' ? FR : EN)[el.dataset.t] ?? EN[el.dataset.t]));
+    document.querySelectorAll('[data-href]').forEach((a) => (a.href = `${a.dataset.href}?lang=${lang}`));
+    document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
+    try { localStorage.setItem('sim-lang', lang); } catch {}
+  }
+  document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => apply(b.dataset.l)));
+  apply(lang);
+</script>
+</body>
+</html>
