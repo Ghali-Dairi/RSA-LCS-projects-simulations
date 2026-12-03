@@ -2,11 +2,12 @@
 //  left  = course Exercise 1d, recursive divide and conquer Expmod(a, y, n)
 //  right = left-to-right square-and-multiply, as in src/common/bn.h mont_exp_m
 // Pure logic (modpow, dcTrace, smTrace) is exported for testing.
+import {tr} from './lang.js';
 
 export const PRESETS = [
-  {a: 726n, y: 71n, n: 1073n, label: '726^71 mod 1073', note: 'HELLO, block 1 → 436'},
-  {a: 436n, y: 1079n, n: 1073n, label: '436^1079 mod 1073', note: 'decrypt → 726'},
-  {a: 10n, y: 7n, n: 5141n, label: '10^7 mod 5141', note: 'Bob, block 010 → 755'},
+  {a: 726n, y: 71n, n: 1073n, label: '726^71 mod 1073', note: tr('HELLO, block 1 → 436', 'HELLO, bloc 1 → 436')},
+  {a: 436n, y: 1079n, n: 1073n, label: '436^1079 mod 1073', note: tr('decrypt → 726', 'déchiffrement → 726')},
+  {a: 10n, y: 7n, n: 5141n, label: '10^7 mod 5141', note: tr('Bob, block 010 → 755', 'Bob, bloc 010 → 755')},
   {a: 755n, y: 4279n, n: 5141n, label: '755^4279 mod 5141', note: 'Alice → 010'},
 ];
 
@@ -121,7 +122,7 @@ function injectStyle() {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 // shorten huge numbers so rows stay on one line
-const f = (v) => { const s = v.toString(); return s.length > 34 ? `${s.slice(0, 14)}…${s.slice(-14)} (${s.length} digits)` : s; };
+const f = (v) => { const s = v.toString(); return s.length > 34 ? `${s.slice(0, 14)}…${s.slice(-14)} (${s.length} ${tr('digits', 'chiffres')})` : s; };
 
 export function mountExpmod(el) {
   injectStyle();
@@ -129,13 +130,13 @@ export function mountExpmod(el) {
   el.innerHTML = `
   <div class="em-bar">
     <div class="em-pre"></div>
-    <form class="em-in"><code>a</code><input name="a" spellcheck="false"><code>y</code><input name="y" spellcheck="false"><code>n</code><input name="n" spellcheck="false"><button class="em-go" type="submit">Go</button><span class="em-msg"></span></form>
-    <div class="em-ctl"><button data-a="reset" title="Reset">⟲ Reset</button><button data-a="prev" title="Step back">◀</button><button data-a="play" class="em-play">▶ Play</button><button data-a="next" title="Step forward">▶</button><span class="em-pos"></span></div>
+    <form class="em-in"><code>a</code><input name="a" spellcheck="false"><code>y</code><input name="y" spellcheck="false"><code>n</code><input name="n" spellcheck="false"><button class="em-go" type="submit">${tr('Go', 'Calculer')}</button><span class="em-msg"></span></form>
+    <div class="em-ctl"><button data-a="reset" title="${tr('Reset', 'Réinitialiser')}">⟲ ${tr('Reset', 'Réinitialiser')}</button><button data-a="prev" title="${tr('Step back', 'Étape précédente')}">◀</button><button data-a="play" class="em-play">▶ ${tr('Play', 'Lecture')}</button><button data-a="next" title="${tr('Step forward', 'Étape suivante')}">▶</button><span class="em-pos"></span></div>
     <span class="em-res"></span>
   </div>
   <div class="em-views">
-    <div class="em-view"><div class="em-hd"><b>Divide and conquer (course Expmod)</b><span>y even: (a²)^(y/2) · y odd: a·(a²)^((y−1)/2) · y = 1: a</span></div><div class="em-list em-dc"></div><div class="em-foot em-dcf"></div></div>
-    <div class="em-view"><div class="em-hd"><b>Square-and-multiply (what bn.h does)</b><span class="em-bits"></span></div><div class="em-list em-sm"></div><div class="em-foot em-smf"></div></div>
+    <div class="em-view"><div class="em-hd"><b>${tr('Divide and conquer (course Expmod)', 'Diviser pour régner (Expmod du cours)')}</b><span>${tr('y even: (a²)^(y/2) · y odd: a·(a²)^((y−1)/2) · y = 1: a', 'y pair : (a²)^(y/2) · y impair : a·(a²)^((y−1)/2) · y = 1 : a')}</span></div><div class="em-list em-dc"></div><div class="em-foot em-dcf"></div></div>
+    <div class="em-view"><div class="em-hd"><b>${tr('Square-and-multiply (what bn.h does)', 'Carré et multiplication (ce que fait bn.h)')}</b><span class="em-bits"></span></div><div class="em-list em-sm"></div><div class="em-foot em-smf"></div></div>
   </div>`;
   const q = (s) => el.querySelector(s);
   const form = q('.em-in'), msg = q('.em-msg'), pos = q('.em-pos'), res = q('.em-res'), playBtn = q('.em-play');
@@ -153,7 +154,7 @@ export function mountExpmod(el) {
     preBox.appendChild(b);
   });
 
-  function stop() { if (timer) clearInterval(timer); timer = null; playBtn.textContent = '▶ Play'; }
+  function stop() { if (timer) clearInterval(timer); timer = null; playBtn.textContent = tr('▶ Play', '▶ Lecture'); }
   function play() {
     if (step >= total - 1) step = 0;
     playBtn.textContent = '❚❚ Pause';
@@ -164,10 +165,10 @@ export function mountExpmod(el) {
   function load(p) {
     stop();
     let a, y, n;
-    try { a = BigInt(p.a); y = BigInt(p.y); n = BigInt(p.n); } catch { msg.textContent = 'not an integer'; return false; }
-    if (n < 2n) { msg.textContent = 'n must be ≥ 2'; return false; }
-    if (a < 0n || y < 0n) { msg.textContent = 'a, y must be ≥ 0'; return false; }
-    if (y.toString(2).length > MAX_BITS) { msg.textContent = `y over ${MAX_BITS} bits`; return false; }
+    try { a = BigInt(p.a); y = BigInt(p.y); n = BigInt(p.n); } catch { msg.textContent = tr('not an integer', 'valeur non entière'); return false; }
+    if (n < 2n) { msg.textContent = tr('n must be ≥ 2', 'n doit être ≥ 2'); return false; }
+    if (a < 0n || y < 0n) { msg.textContent = tr('a, y must be ≥ 0', 'a et y doivent être ≥ 0'); return false; }
+    if (y.toString(2).length > MAX_BITS) { msg.textContent = tr(`y over ${MAX_BITS} bits`, `y dépasse ${MAX_BITS} bits`); return false; }
     msg.textContent = '';
     form.a.value = a; form.y.value = y; form.n.value = n;
     [...form.querySelectorAll('input')].forEach((i) => i.classList.remove('em-bad'));
@@ -192,47 +193,49 @@ export function mountExpmod(el) {
     const {n, dc, sm, a, y, ref} = cur;
     const N = f(n);
     // divide and conquer: calls going down, then values coming back up
-    let h = `<div class="em-row em-sep">calls ↓</div>`;
+    let h = `<div class="em-row em-sep">${tr('calls ↓', 'appels ↓')}</div>`;
     dc.down.forEach((d, i) => {
       const call = `Expmod(${f(d.b)}, ${f(d.y)}, ${N})`;
       if (d.base) {
-        h += row(i, `${call}`, null, `<span class="em-tag em-ba">${d.y === 0n ? 'y = 0' : 'y = 1'}</span> → return ${d.y === 0n ? '1' : 'a'}`);
+        h += row(i, `${call}`, null, `<span class="em-tag em-ba">${d.y === 0n ? 'y = 0' : 'y = 1'}</span> → ${tr('return', 'renvoie')} ${d.y === 0n ? '1' : 'a'}`);
       } else {
         const half = d.even ? `${f(d.y)}/2 = ${f(d.y >> 1n)}` : `(${f(d.y)}−1)/2 = ${f(d.y >> 1n)}`;
-        const tag = d.even ? `<span class="em-tag em-ev">even</span>` : `<span class="em-tag em-od">odd</span>`;
+        const tag = d.even ? `<span class="em-tag em-ev">${tr('even', 'pair')}</span>` : `<span class="em-tag em-od">${tr('odd', 'impair')}</span>`;
         const next = `Expmod(${f(d.next)}, ${f(d.y >> 1n)}, n)`;
         h += row(i, `${call}`, null, `${tag} ${half} → ${d.even ? '' : `${f(d.b)} · `}${next} &nbsp; a² = ${f(d.sq)} ≡ ${f(d.next)}`);
       }
     });
-    h += `<div class="em-row em-sep">values ↑</div>`;
+    h += `<div class="em-row em-sep">${tr('values ↑', 'valeurs ↑')}</div>`;
     dc.up.forEach((u, j) => {
       const k = dc.down.length + j;
-      if (u.base) h += row(k, `Expmod(${f(u.b)}, ${f(u.y)}, n)`, f(u.r), 'base case');
-      else if (u.even) h += row(k, `Expmod(${f(u.b)}, ${f(u.y)}, n)`, f(u.r), `<span class="em-tag em-ev">even</span> = value below, no multiplication`);
-      else h += row(k, `Expmod(${f(u.b)}, ${f(u.y)}, n)`, f(u.r), `<span class="em-tag em-od">odd</span> ${f(u.b)} · ${f(u.sub)} = ${f(u.prod)} mod ${N}`);
+      if (u.base) h += row(k, `Expmod(${f(u.b)}, ${f(u.y)}, n)`, f(u.r), tr('base case', 'cas de base'));
+      else if (u.even) h += row(k, `Expmod(${f(u.b)}, ${f(u.y)}, n)`, f(u.r), tr(`<span class="em-tag em-ev">even</span> = value below, no multiplication`, `<span class="em-tag em-ev">pair</span> = valeur du dessous, sans multiplication`));
+      else h += row(k, `Expmod(${f(u.b)}, ${f(u.y)}, n)`, f(u.r), `<span class="em-tag em-od">${tr('odd', 'impair')}</span> ${f(u.b)} · ${f(u.sub)} = ${f(u.prod)} mod ${N}`);
     });
     dcList.innerHTML = h;
     dcRows = [...dcList.querySelectorAll('.em-row:not(.em-sep)')];
-    q('.em-dcf').innerHTML = `<b>${dc.down.length}</b> calls · <b>${dc.sq}</b> squarings (a² passed down) + <b>${dc.mul}</b> multiplications (odd y, coming up) → result <b>${f(dc.result)}</b>`;
+    q('.em-dcf').innerHTML = tr(`<b>${dc.down.length}</b> calls · <b>${dc.sq}</b> squarings (a² passed down) + <b>${dc.mul}</b> multiplications (odd y, coming up) → result <b>${f(dc.result)}</b>`,
+      `<b>${dc.down.length}</b> appels · <b>${dc.sq}</b> carrés (a² transmis à la descente) + <b>${dc.mul}</b> multiplications (y impair, à la remontée) → résultat <b>${f(dc.result)}</b>`);
 
     // square and multiply
-    q('.em-bits').innerHTML = `y = ${f(y)} = <span class="em-bw">${sm.bits.length > 80 ? '' : [...sm.bits].map((c) => `<span>${c}</span>`).join('')}</span>${sm.bits.length > 80 ? `${sm.bits.length}-bit` : '₂'}`;
-    let s = `<div class="em-row em-sep"><span class="em-k">bit</span><span>operation (r starts at 1, a = ${f(a % n)})</span><span class="em-v" style="color:inherit">r mod n</span></div>`;
+    q('.em-bits').innerHTML = `y = ${f(y)} = <span class="em-bw">${sm.bits.length > 80 ? '' : [...sm.bits].map((c) => `<span>${c}</span>`).join('')}</span>${sm.bits.length > 80 ? tr(`${sm.bits.length}-bit`, `nombre de ${sm.bits.length} bits`) : '₂'}`;
+    let s = `<div class="em-row em-sep"><span class="em-k">bit</span><span>${tr('operation (r starts at 1, a = ', 'opération (r part de 1, a = ')}${f(a % n)})</span><span class="em-v" style="color:inherit">r mod n</span></div>`;
     sm.rows.forEach((r) => {
       const op = r.bit === '1'
-        ? `<span class="em-tag em-od">square + multiply</span> <code>${f(r.before)}² ≡ ${f(r.s)}, · ${f(a % n)} ≡ ${f(r.r)}</code>`
-        : `<span class="em-tag em-ev">square</span> <code>${f(r.before)}² ≡ ${f(r.s)}</code>`;
+        ? `<span class="em-tag em-od">${tr('square + multiply', 'carré + multiplication')}</span> <code>${f(r.before)}² ≡ ${f(r.s)}, · ${f(a % n)} ≡ ${f(r.r)}</code>`
+        : `<span class="em-tag em-ev">${tr('square', 'carré')}</span> <code>${f(r.before)}² ≡ ${f(r.s)}</code>`;
       s += `<div class="em-row"><span class="em-k">${r.bit}</span><span class="em-t">${op}</span><span class="em-c">bit ${r.pos}</span><span class="em-v">${f(r.r)}</span></div>`;
     });
-    if (!sm.rows.length) s += row('–', 'y = 0, no bits: r = 1', f(sm.result));
+    if (!sm.rows.length) s += row('–', tr('y = 0, no bits: r = 1', 'y = 0, aucun bit : r = 1'), f(sm.result));
     smList.innerHTML = s;
     smRows = [...smList.querySelectorAll('.em-row:not(.em-sep)')];
     const k = sm.bits.length;
-    q('.em-smf').innerHTML = `<b>${sm.sq}</b> squarings + <b>${sm.mul}</b> multiplications (k = ${k} bits, popcount = ${sm.mul}) → Θ(k) multiplications of k-bit numbers → Θ(k³)`;
+    q('.em-smf').innerHTML = tr(`<b>${sm.sq}</b> squarings + <b>${sm.mul}</b> multiplications (k = ${k} bits, popcount = ${sm.mul}) → Θ(k) multiplications of k-bit numbers → Θ(k³)`,
+      `<b>${sm.sq}</b> carrés + <b>${sm.mul}</b> multiplications (k = ${k} bits, popcount = ${sm.mul}) → Θ(k) multiplications de nombres de k bits → Θ(k³)`);
 
     const ok = dc.result === ref && sm.result === ref;
     res.className = 'em-res ' + (ok ? 'em-ok' : 'em-err');
-    res.dataset.final = `= ${f(ref)} ${ok ? '✓ modpow' : '✗ mismatch'}`;
+    res.dataset.final = `= ${f(ref)} ${ok ? '✓ modpow' : tr('✗ mismatch', '✗ résultats différents')}`;
   }
 
   function mark(rows, i) {
@@ -272,7 +275,7 @@ export function mountExpmod(el) {
     const v = {a: parseBig(form.a.value), y: parseBig(form.y.value), n: parseBig(form.n.value)};
     let bad = false;
     for (const k of ['a', 'y', 'n']) { const badK = v[k] === null || (k === 'n' && v.n < 2n); form[k].classList.toggle('em-bad', badK); bad = bad || badK; }
-    if (bad) { msg.textContent = v.n !== null && v.n < 2n ? 'n must be ≥ 2' : 'integers only'; return; }
+    if (bad) { msg.textContent = v.n !== null && v.n < 2n ? tr('n must be ≥ 2', 'n doit être ≥ 2') : tr('integers only', 'entiers uniquement'); return; }
     load({...v, label: 'custom'});
   });
 

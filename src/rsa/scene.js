@@ -10,6 +10,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {buildRoom, ROOM} from './room.js';
+import {tr} from './lang.js';
 
 const V3 = THREE.Vector3;
 export const COL = {
@@ -169,12 +170,12 @@ export function createScene(canvas, labelHost) {
       g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.strokeRect(x, y, bw, bh);
       if (t) { g.fillStyle = 'rgba(235,240,248,0.85)'; g.font = '600 26px Inter, sans-serif'; g.fillText(t, x + 12, y + 34); }
     };
-    box(20, 20, 470, 330, '#353d4b', 'P-cluster · 8 cores');
-    box(510, 20, 230, 330, '#323a47', 'E-cluster · 4');
+    box(20, 20, 470, 330, '#353d4b', tr('P-cluster · 8 cores', 'cluster P · 8 cœurs'));
+    box(510, 20, 230, 330, '#323a47', tr('E-cluster · 4', 'cluster E · 4'));
     box(760, 20, 244, 330, '#3a3346', 'Neural Engine');
-    box(20, 370, 600, 330, '#2f3a40', 'GPU · 16 cores');
+    box(20, 370, 600, 330, '#2f3a40', tr('GPU · 16 cores', 'GPU · 16 cœurs'));
     box(640, 370, 364, 150, '#3a3f35', 'SLC');
-    box(640, 540, 364, 160, '#363a44', 'media · display · I/O');
+    box(640, 540, 364, 160, '#363a44', tr('media · display · I/O', 'média · écran · E/S'));
     // GPU core grid
     for (let i = 0; i < 16; i++) { g.fillStyle = '#3b4a52'; g.fillRect(40 + (i % 8) * 72, 420 + Math.floor(i / 8) * 135, 60, 120); }
   });
@@ -272,12 +273,12 @@ export function createScene(canvas, labelHost) {
     soc.position.set(0, 0.0135, 0.026);
     g.add(soc);
     scene.add(g);
-    addLabel(g, i === 0 ? '<b>node-0</b><i>M4 Pro · measured</i>' : `<b>node-${i}</b>`, new V3(0, 0.075, 0), 'node', 0.25, 3.0);
-    addLabel(soc, 'M4 Pro die', new V3(0, 0.003, -0.011), 'part', 0.02, 0.35);
-    addLabel(soc, 'P-cores', new V3(-0.006, 0.0025, -0.0085), 'tiny', 0.005, 0.07);
-    addLabel(soc, 'E-cores', new V3(0.002, 0.0025, -0.0085), 'tiny', 0.005, 0.07);
-    addLabel(soc, 'unified memory', new V3(0.0165, 0.0025, 0.0155), 'tiny', 0.005, 0.07);
-    addLabel(g, '⏻ power', new V3(0.045, 0.012, -0.072), 'switch', 0.05, 0.5);
+    addLabel(g, i === 0 ? tr('<b>node-0</b><i>M4 Pro · measured</i>', '<b>node-0</b><i>M4 Pro · mesuré</i>') : `<b>node-${i}</b>`, new V3(0, 0.075, 0), 'node', 0.25, 3.0);
+    addLabel(soc, tr('M4 Pro die', 'puce M4 Pro'), new V3(0, 0.003, -0.011), 'part', 0.02, 0.35);
+    addLabel(soc, tr('P-cores', 'cœurs P'), new V3(-0.006, 0.0025, -0.0085), 'tiny', 0.005, 0.07);
+    addLabel(soc, tr('E-cores', 'cœurs E'), new V3(0.002, 0.0025, -0.0085), 'tiny', 0.005, 0.07);
+    addLabel(soc, tr('unified memory', 'mémoire unifiée'), new V3(0.0165, 0.0025, 0.0155), 'tiny', 0.005, 0.07);
+    addLabel(g, tr('⏻ power', '⏻ marche/arrêt'), new V3(0.045, 0.012, -0.072), 'switch', 0.05, 0.5);
     const coreLabels = cores.map((c) => {
       const l = addLabel(soc, '', c.position.clone().add(new V3(0, 0.0006, 0)), 'core', 0.0, 0.045);
       return l;
@@ -308,7 +309,7 @@ export function createScene(canvas, labelHost) {
   sw.add(swBody);
   const swFace = canvasTex(1024, 150, (g, w, h) => {
     g.fillStyle = '#25282e'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c8ccd3'; g.font = '600 28px Inter, sans-serif'; g.fillText('10GbE · 8-PORT', 24, 48);
+    g.fillStyle = '#c8ccd3'; g.font = '600 28px Inter, sans-serif'; g.fillText(tr('10GbE · 8-PORT', '10GbE · 8 PORTS'), 24, 48);
     g.fillStyle = '#8a909a'; g.font = '22px JetBrains Mono, monospace';
     for (let k = 0; k < 8; k++) g.fillText(String(k + 1), 300 + k * 86 + 26, 138);
   });
@@ -334,8 +335,8 @@ export function createScene(canvas, labelHost) {
   rocker.userData.toggle = {kind: 'power', id: 'switch'};
   sw.add(rocker);
   pickables.push(rocker);
-  addLabel(sw, '<b>10 GbE switch</b><i>8 ports · cluster links</i>', new V3(0, 0.135, 0), 'node', 0.25, 99);
-  addLabel(sw, '⏻ power', new V3(0.125, 0.105, 0.02), 'switch', 0.05, 0.6);
+  addLabel(sw, tr('<b>10 GbE switch</b><i>8 ports · cluster links</i>', '<b>commutateur 10 GbE</b><i>8 ports · liens du cluster</i>'), new V3(0, 0.135, 0), 'node', 0.25, 99);
+  addLabel(sw, tr('⏻ power', '⏻ marche/arrêt'), new V3(0.125, 0.105, 0.02), 'switch', 0.05, 0.6);
   scene.add(sw);
 
   // Ethernet cables: mini back -> switch port k (k = node)
@@ -386,7 +387,7 @@ export function createScene(canvas, labelHost) {
     g.fillStyle = '#16181c'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#262a31';
     for (let x = 180; x < 860; x += 14) for (let y = 14; y < 96; y += 14) { g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill(); }
-    g.fillStyle = '#b9bec6'; g.font = '600 24px Inter, sans-serif'; g.fillText('GPU NODE', 30, 44);
+    g.fillStyle = '#b9bec6'; g.font = '600 24px Inter, sans-serif'; g.fillText(tr('GPU NODE', 'NŒUD GPU'), 30, 44);
     g.fillStyle = '#7d838d'; g.font = '18px JetBrains Mono, monospace'; g.fillText('Xeon · Tesla T4', 30, 76);
   });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(SW_ + 0.006, SH, 0.006), [M.black, M.black, M.black, M.black, new THREE.MeshStandardMaterial({map: bezelTex, roughness: 0.55}), M.black]);
@@ -474,7 +475,7 @@ export function createScene(canvas, labelHost) {
     for (let x = 0; x < w; x += 18) g.fillRect(x, 0, 7, h);
     g.fillStyle = '#7dbb2a'; g.fillRect(0, h - 26, w, 8);
     g.fillStyle = '#e8ebef'; g.font = '700 64px Inter, sans-serif'; g.fillText('TESLA T4', 60, 120);
-    g.fillStyle = '#9aa1ab'; g.font = '30px JetBrains Mono, monospace'; g.fillText('16 GB GDDR6 · 70 W · passive', 60, 175);
+    g.fillStyle = '#9aa1ab'; g.font = '30px JetBrains Mono, monospace'; g.fillText(tr('16 GB GDDR6 · 70 W · passive', '16 Go GDDR6 · 70 W · passif'), 60, 175);
   });
   const shroudMat = new THREE.MeshStandardMaterial({map: shroudTex, roughness: 0.5, metalness: 0.6});
   const shroudX = new THREE.MeshStandardMaterial({color: '#2b2f35', transparent: true, opacity: 0.1, depthWrite: false});
@@ -533,14 +534,14 @@ export function createScene(canvas, labelHost) {
   const mtx = new THREE.Matrix4();
   lanePos.forEach(([x, z], i) => { mtx.makeTranslation(x, 0.00152, z); lanes.setMatrixAt(i, mtx); lanes.setColorAt(i, COL.idle); });
   gpu.add(lanes);
-  addLabel(srv, '<b>GPU node</b><i>Colab VM · Xeon 2.0 GHz · Tesla T4</i>', new V3(0, 0.12, 0), 'node', 0.3, 99);
+  addLabel(srv, tr('<b>GPU node</b><i>Colab VM · Xeon 2.0 GHz · Tesla T4</i>', '<b>nœud GPU</b><i>VM Colab · Xeon 2.0 GHz · Tesla T4</i>'), new V3(0, 0.12, 0), 'node', 0.3, 99);
   addLabel(t4, 'Tesla T4 · TU104', new V3(0, 0.022, 0.0), 'part', 0.05, 0.6);
-  addLabel(gpu, 'TU104 die · 40 SMs', new V3(0, 0.002, -0.0145), 'part', 0.015, 0.2);
-  addLabel(gpu, 'L2 cache 4 MB', new V3(0, 0.0018, 0.0), 'tiny', 0.004, 0.045);
-  addLabel(gpu, 'GDDR6 · 8 × 2 GB', new V3(0.0275, 0.0016, 0.022), 'tiny', 0.01, 0.09);
-  addLabel(base, 'Xeon host', new V3(-0.1, 0.05, 0.03), 'part', 0.08, 0.7);
-  addLabel(base, 'PCIe 3.0 x16 riser', new V3(0.09, 0.04, -0.2), 'part', 0.06, 0.45);
-  addLabel(base, '⏻ power', new V3(0.19, SH + 0.012, SD / 2 + 0.01), 'switch', 0.06, 0.8);
+  addLabel(gpu, tr('TU104 die · 40 SMs', 'puce TU104 · 40 SM'), new V3(0, 0.002, -0.0145), 'part', 0.015, 0.2);
+  addLabel(gpu, tr('L2 cache 4 MB', 'cache L2 4 Mo'), new V3(0, 0.0018, 0.0), 'tiny', 0.004, 0.045);
+  addLabel(gpu, tr('GDDR6 · 8 × 2 GB', 'GDDR6 · 8 × 2 Go'), new V3(0.0275, 0.0016, 0.022), 'tiny', 0.01, 0.09);
+  addLabel(base, tr('Xeon host', 'hôte Xeon'), new V3(-0.1, 0.05, 0.03), 'part', 0.08, 0.7);
+  addLabel(base, tr('PCIe 3.0 x16 riser', 'riser PCIe 3.0 x16'), new V3(0.09, 0.04, -0.2), 'part', 0.06, 0.45);
+  addLabel(base, tr('⏻ power', '⏻ marche/arrêt'), new V3(0.19, SH + 0.012, SD / 2 + 0.01), 'switch', 0.06, 0.8);
   scene.add(srv);
   for (let k = 0; k < active.length; k++) if (k % 8 === 0) addLabel(gpu, `SM ${k}`, new V3(active[k].x, 0.0018, active[k].z), 'tiny', 0.0, 0.03);
   scene.traverse((o) => { if (o.isMesh && o !== desk && !o.material.transparent) o.castShadow = o.castShadow || false; });

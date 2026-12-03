@@ -6,6 +6,7 @@
 // kernels for CUDA (lcs_cuda.cu). Its constants come from the measurements in results/*.csv; when the exact
 // configuration was measured, phase times are rescaled to the measured t1 / t2 / tx ("calibrated").
 import MEAS from './measured.json';
+import {tr} from './lang.js';
 
 export const SM_COUNT = 40; // Tesla T4: 40 SMs enabled on a TU104 (48 on the die)
 
@@ -147,8 +148,8 @@ export function buildSchedule(sol, cfg) {
     };
     units = Array.from({length: p}, (_, r) => ({
       id: r,
-      name: seq ? 'Node 0 · core 0' : `Rank ${r}`,
-      sub: seq ? `columns 1–${n}` : `cols ${c0[r]}–${c0[r] + w[r] - 1}`,
+      name: seq ? tr('Node 0 · core 0', 'Nœud 0 · cœur 0') : tr(`Rank ${r}`, `Rang ${r}`),
+      sub: seq ? tr(`columns 1–${n}`, `colonnes 1–${n}`) : tr(`cols ${c0[r]}–${c0[r] + w[r] - 1}`, `col. ${c0[r]}–${c0[r] + w[r] - 1}`),
       iv: new IV(),
     }));
 
@@ -163,7 +164,7 @@ export function buildSchedule(sol, cfg) {
         units[r].iv.add(0, tDist, 2);
       }
       units[0].iv.add(0, tDist, 2);
-      ev(0, `MPI_Bcast X (${m} B) from rank 0 · MPI_Scatterv Y → ${p} strips of ~${q} columns`, 'comm');
+      ev(0, tr(`MPI_Bcast X (${m} B) from rank 0 · MPI_Scatterv Y → ${p} strips of ~${q} columns`, `MPI_Bcast X (${m} o) depuis le rang 0 · MPI_Scatterv Y → ${p} bandes de ~${q} colonnes`), 'comm');
     }
     const T1s = tDist;
     const R = Math.ceil(m / B);
@@ -238,13 +239,13 @@ export function buildSchedule(sol, cfg) {
       for (let b = 0; b < R; b += b < 3 ? 1 : stride) {
         const i0 = b * B + 1;
         const i1 = Math.min(m, i0 + B - 1);
-        ev(st[r * R + b], `${seq ? 'core 0' : 'rank ' + r} computes block ${b} · rows ${i0}–${i1} × ${w[r]} cols`, 'busy');
-        if (r < p - 1 && !seq) ev(en[r * R + b], `rank ${r} → rank ${r + 1} · MPI_Isend halo ${i1 - i0 + 1} ints (${(i1 - i0 + 1) * 4} B)`, 'comm');
+        ev(st[r * R + b], tr(`${seq ? 'core 0' : 'rank ' + r} computes block ${b} · rows ${i0}–${i1} × ${w[r]} cols`, `${seq ? 'cœur 0' : 'rang ' + r} calcule le bloc ${b} · lignes ${i0}–${i1} × ${w[r]} col.`), 'busy');
+        if (r < p - 1 && !seq) ev(en[r * R + b], tr(`rank ${r} → rank ${r + 1} · MPI_Isend halo ${i1 - i0 + 1} ints (${(i1 - i0 + 1) * 4} B)`, `rang ${r} → rang ${r + 1} · MPI_Isend halo de ${i1 - i0 + 1} entiers (${(i1 - i0 + 1) * 4} o)`), 'comm');
       }
     if (!seq)
       for (let r = 1; r < p; r++) {
         const wt = units[r].iv.a.reduce((s, v, i, a) => (i % 3 === 2 && v === 1 ? s + a[i - 1] - a[i - 2] : s), 0);
-        if (wt > 0) ev(st[r * R], `rank ${r} starts after waiting ${fmtUs(st[r * R] - T1s)} for its first halo (pipeline fill)`, 'wait');
+        if (wt > 0) ev(st[r * R], tr(`rank ${r} starts after waiting ${fmtUs(st[r * R] - T1s)} for its first halo (pipeline fill)`, `le rang ${r} démarre après avoir attendu ${fmtUs(st[r * R] - T1s)} son premier halo (remplissage du pipeline)`), 'wait');
       }
 
     // phase 2: the path, rank by rank, right to left
@@ -253,7 +254,7 @@ export function buildSchedule(sol, cfg) {
     const firstAt = new Float64Array(p).fill(-1);
     const lastAt = new Float64Array(p).fill(-1);
     firstAt[rc] = t;
-    ev(t, `phase 2 · traceback starts at (${m}, ${n}) on ${seq ? 'core 0' : 'rank ' + rc}`, 'trace');
+    ev(t, tr(`phase 2 · traceback starts at (${m}, ${n}) on ${seq ? 'core 0' : 'rank ' + rc}`, `phase 2 · la remontée part de (${m}, ${n}) sur ${seq ? 'le cœur 0' : 'le rang ' + rc}`), 'trace');
     const tStep = new Float64Array(L);
     for (let s = 0; s < L; s++) {
       const i = sol.pi[s];
@@ -263,7 +264,7 @@ export function buildSchedule(sol, cfg) {
         if (r !== rc) {
           lastAt[rc] = t;
           msgs.add(t, t + K.alpha, rc, r, MSG.TOKEN);
-          ev(t, `rank ${rc} → rank ${r} · MPI_Send path position (${i}, ${j})`, 'comm');
+          ev(t, tr(`rank ${rc} → rank ${r} · MPI_Send path position (${i}, ${j})`, `rang ${rc} → rang ${r} · MPI_Send de la position du chemin (${i}, ${j})`), 'comm');
           t += K.alpha;
           rc = r;
           firstAt[r] = t;
@@ -287,7 +288,7 @@ export function buildSchedule(sol, cfg) {
       const dg = lg * K.alpha + sol.length * K.beta;
       for (let r = 1; r < p; r++) msgs.add(tg, tg + dg, r, 0, MSG.GATHER);
       for (let r = 0; r < p; r++) units[r].iv.add(tg, tg + dg, 2);
-      ev(tg, `MPI_Gatherv · ${p} LCS pieces → rank 0 (${sol.length} chars)`, 'comm');
+      ev(tg, tr(`MPI_Gatherv · ${p} LCS pieces → rank 0 (${sol.length} chars)`, `MPI_Gatherv · ${p} morceaux de LCS → rang 0 (${sol.length} caractères)`), 'comm');
       T2e += dg;
     }
     traceCells(sol, tStep, trT);
@@ -296,13 +297,13 @@ export function buildSchedule(sol, cfg) {
     tx = T1s;
     phases = seq
       ? [
-          {key: 'p1', name: 'Phase 1 · score matrix', t0: 0, t1: T1e},
-          {key: 'p2', name: 'Phase 2 · traceback', t0: T1e, t1: T2e},
+          {key: 'p1', name: tr('Phase 1 · score matrix', 'Phase 1 · matrice des scores'), t0: 0, t1: T1e},
+          {key: 'p2', name: tr('Phase 2 · traceback', 'Phase 2 · remontée'), t0: T1e, t1: T2e},
         ]
       : [
-          {key: 'dist', name: 'Distribution · Bcast X / Scatterv Y', t0: 0, t1: T1s},
-          {key: 'p1', name: 'Phase 1 · pipelined wavefront', t0: T1s, t1: T1e},
-          {key: 'p2', name: 'Phase 2 · distributed traceback + Gatherv', t0: T1e, t1: T2e},
+          {key: 'dist', name: tr('Distribution · Bcast X / Scatterv Y', 'Distribution · Bcast de X / Scatterv de Y'), t0: 0, t1: T1s},
+          {key: 'p1', name: tr('Phase 1 · pipelined wavefront', "Phase 1 · front d'onde en pipeline"), t0: T1s, t1: T1e},
+          {key: 'p2', name: tr('Phase 2 · distributed traceback + Gatherv', 'Phase 2 · remontée distribuée + Gatherv'), t0: T1e, t1: T2e},
         ];
   } else {
     // ---------------------------------------------------------------- CUDA
@@ -313,13 +314,13 @@ export function buildSchedule(sol, cfg) {
     bOut = bd;
     units = Array.from({length: SM_COUNT}, (_, s) => ({id: s, name: `SM ${s}`, sub: '', iv: new IV()}));
     const HOST = SM_COUNT;
-    units.push({id: HOST, name: 'Host CPU', sub: 'Xeon (Colab)', iv: new IV()});
+    units.push({id: HOST, name: tr('Host CPU', 'CPU hôte'), sub: 'Xeon (Colab)', iv: new IV()});
     // H2D: X, Y (+ the diagonal offset table for k2)
     const h2dBytes = m + n + (kern === 2 ? (m + n + 1) * 8 : 0);
     const T1s = K.pcieLat + h2dBytes / K.h2d;
     msgs.add(0, T1s, HOST, -1, MSG.H2D);
     units[HOST].iv.add(0, T1s, 2);
-    ev(0, `cudaMemcpy H2D · X, Y (${h2dBytes} B) · cudaMalloc L (${(((m + 1) * (n + 1) * 4) / 1e6).toFixed(1)} MB)`, 'comm');
+    ev(0, tr(`cudaMemcpy H2D · X, Y (${h2dBytes} B) · cudaMalloc L (${(((m + 1) * (n + 1) * 4) / 1e6).toFixed(1)} MB)`, `cudaMemcpy H2D · X, Y (${h2dBytes} o) · cudaMalloc L (${(((m + 1) * (n + 1) * 4) / 1e6).toFixed(1)} Mo)`), 'comm');
     let T1e;
     if (kern === 1 || kern === 2) {
       const P = kern === 1 ? K.k1 : K.k2;
@@ -345,7 +346,7 @@ export function buildSchedule(sol, cfg) {
           smHi[s] = t + dd[d];
         }
         if ((d - 2) % stride === 0 || d < 5)
-          ev(t, `launch k${kern}<<<${blocks}, ${bd}>>> · anti-diagonal d=${d} · ${cnt} cells`, 'busy');
+          ev(t, tr(`launch k${kern}<<<${blocks}, ${bd}>>> · anti-diagonal d=${d} · ${cnt} cells`, `lancement k${kern}<<<${blocks}, ${bd}>>> · anti-diagonale d=${d} · ${cnt} cellules`), 'busy');
         t += dd[d];
       }
       T1e = t;
@@ -366,7 +367,7 @@ export function buildSchedule(sol, cfg) {
           owner[k] = Math.floor((i - lo) / bd) % SM_COUNT;
         }
       }
-      ev(T1s, kern === 1 ? 'k1: row-major L — threads of a warp touch addresses n+1 ints apart (uncoalesced)' : 'k2: diagonal-major L — a warp reads 32 consecutive ints (coalesced)', 'note');
+      ev(T1s, kern === 1 ? tr('k1: row-major L — threads of a warp touch addresses n+1 ints apart (uncoalesced)', "k1 : L rangée par lignes — les threads d'un warp accèdent à des adresses distantes de n+1 entiers (non coalescé)") : tr('k2: diagonal-major L — a warp reads 32 consecutive ints (coalesced)', 'k2 : L rangée par diagonales — un warp lit 32 entiers consécutifs (coalescé)'), 'note');
     } else {
       const P = K.k3;
       const T = bd;
@@ -390,7 +391,7 @@ export function buildSchedule(sol, cfg) {
         tileTime[D] = tt;
         const dur = P.lam + waves * tt;
         for (let s = 0; s < Math.min(SM_COUNT, cnt); s++) units[s].iv.add(t + P.lam, t + dur, 0);
-        if (D % stride === 0 || D < 3) ev(t, `launch k3<<<${cnt}, ${T}>>> · tile diagonal ${D} · ${cnt} tiles of ${T}×${T} in shared memory`, 'busy');
+        if (D % stride === 0 || D < 3) ev(t, tr(`launch k3<<<${cnt}, ${T}>>> · tile diagonal ${D} · ${cnt} tiles of ${T}×${T} in shared memory`, `lancement k3<<<${cnt}, ${T}>>> · diagonale de tuiles ${D} · ${cnt} tuiles de ${T}×${T} en mémoire partagée`), 'busy');
         t += dur;
       }
       T1e = t;
@@ -418,14 +419,14 @@ export function buildSchedule(sol, cfg) {
           owner[k] = cellAt((ia + ib) >> 1, (ja + jb) >> 1, false).sm;
         }
       }
-      ev(T1s, `k3: ${NTi}×${NTj} tiles · ${ND} launches instead of ${m + n - 1} · tile swept diagonal by diagonal in shared memory with __syncthreads()`, 'note');
+      ev(T1s, tr(`k3: ${NTi}×${NTj} tiles · ${ND} launches instead of ${m + n - 1} · tile swept diagonal by diagonal in shared memory with __syncthreads()`, `k3 : ${NTi}×${NTj} tuiles · ${ND} lancements au lieu de ${m + n - 1} · chaque tuile parcourue diagonale par diagonale en mémoire partagée avec __syncthreads()`), 'note');
     }
     // phase 2
     let t = T1e;
     const tStep = new Float64Array(L);
     let T2e;
     if (cfg.tb === 'gpu') {
-      ev(t, 'traceback kernel <<<1, 1>>> · one thread walks the path next to the matrix', 'trace');
+      ev(t, tr('traceback kernel <<<1, 1>>> · one thread walks the path next to the matrix', 'noyau de remontée <<<1, 1>>> · un seul thread parcourt le chemin à côté de la matrice'), 'trace');
       for (let s = 0; s < L; s++) {
         tStep[s] = t;
         t += K.tg;
@@ -435,7 +436,7 @@ export function buildSchedule(sol, cfg) {
       const d2h = K.pcieLat + sol.length / K.h2d;
       msgs.add(t, t + d2h, -1, HOST, MSG.D2H);
       units[HOST].iv.add(t, t + d2h, 2);
-      ev(t, `cudaMemcpy D2H · LCS string only (${sol.length} B)`, 'comm');
+      ev(t, tr(`cudaMemcpy D2H · LCS string only (${sol.length} B)`, `cudaMemcpy D2H · chaîne LCS seulement (${sol.length} o)`), 'comm');
       T2e = t + d2h;
       tx = T1s + d2h;
       t2 = t - T1e;
@@ -444,10 +445,10 @@ export function buildSchedule(sol, cfg) {
       const d2h = K.pcieLat + bytes / K.d2h;
       msgs.add(t, t + d2h, -1, HOST, MSG.D2H);
       units[HOST].iv.add(t, t + d2h, 2);
-      ev(t, `cudaMemcpy D2H · whole score matrix (${(bytes / 1e6).toFixed(1)} MB over PCIe)`, 'comm');
+      ev(t, tr(`cudaMemcpy D2H · whole score matrix (${(bytes / 1e6).toFixed(1)} MB over PCIe)`, `cudaMemcpy D2H · toute la matrice des scores (${(bytes / 1e6).toFixed(1)} Mo via PCIe)`), 'comm');
       t += d2h;
       const tcpu = t;
-      ev(t, 'host CPU walks the path in the copied matrix', 'trace');
+      ev(t, tr('host CPU walks the path in the copied matrix', 'le CPU hôte parcourt le chemin dans la matrice copiée'), 'trace');
       for (let s = 0; s < L; s++) {
         tStep[s] = t;
         t += K.tt;
@@ -460,11 +461,11 @@ export function buildSchedule(sol, cfg) {
     traceCells(sol, tStep, trT);
     t1 = T1e - T1s;
     phases = [
-      {key: 'dist', name: 'cudaMemcpy H2D · inputs', t0: 0, t1: T1s},
-      {key: 'p1', name: kern === 3 ? 'Phase 1 · tiled wavefront (shared memory)' : `Phase 1 · one launch per anti-diagonal (k${kern})`, t0: T1s, t1: T1e},
+      {key: 'dist', name: tr('cudaMemcpy H2D · inputs', 'cudaMemcpy H2D · entrées'), t0: 0, t1: T1s},
+      {key: 'p1', name: kern === 3 ? tr('Phase 1 · tiled wavefront (shared memory)', "Phase 1 · front d'onde par tuiles (mémoire partagée)") : tr(`Phase 1 · one launch per anti-diagonal (k${kern})`, `Phase 1 · un lancement par anti-diagonale (k${kern})`), t0: T1s, t1: T1e},
       cfg.tb === 'gpu'
-        ? {key: 'p2', name: 'Phase 2 · traceback on the GPU + D2H of the LCS', t0: T1e, t1: T2e}
-        : {key: 'p2', name: 'Phase 2 · D2H whole matrix + traceback on the host', t0: T1e, t1: T2e},
+        ? {key: 'p2', name: tr('Phase 2 · traceback on the GPU + D2H of the LCS', 'Phase 2 · remontée sur le GPU + D2H de la LCS'), t0: T1e, t1: T2e}
+        : {key: 'p2', name: tr('Phase 2 · D2H whole matrix + traceback on the host', "Phase 2 · D2H de toute la matrice + remontée sur l'hôte"), t0: T1e, t1: T2e},
     ];
   }
 
@@ -514,7 +515,7 @@ export function buildSchedule(sol, cfg) {
   }
   const total = phases[phases.length - 1].t1;
   events.sort((a, b) => a.t - b.t);
-  ev(total, `RESULT impl=${impl} len=${sol.length} · done`, 'done');
+  ev(total, `RESULT impl=${impl} len=${sol.length} · ${tr('done', 'terminé')}`, 'done');
 
   // the busy fraction of every unit (for the utilisation readout)
   for (const u of units) {

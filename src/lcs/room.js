@@ -5,6 +5,7 @@
 // a camera outside the room (top view) sees straight through them.
 import * as THREE from 'three';
 import {box, brushed, canvasTex, COL, cyl, honeycomb, led, M, RANK_COLORS, roundRect} from './mats.js';
+import {tr} from './lang.js';
 
 export const ROOM = {x0: -5.2, x1: 5.2, zBack: -2.6, zFront: 9.4, h: 3.2};
 
@@ -295,16 +296,16 @@ export function buildRoom(MEAS) {
     g.lineCap = 'round';
     g.fillStyle = '#1c3f94';
     g.font = 'italic 700 60px Inter';
-    g.fillText('LCS — wavefront', 60, 100);
+    g.fillText(tr('LCS — wavefront', "LCS — front d'onde"), 60, 100);
     g.font = 'italic 600 42px Inter';
     g.fillStyle = '#20262e';
-    g.fillText('L[i][j] = L[i−1][j−1] + 1        if X[i] = Y[j]', 60, 190);
-    g.fillText('L[i][j] = max(L[i−1][j], L[i][j−1])   otherwise', 60, 250);
+    g.fillText(tr('L[i][j] = L[i−1][j−1] + 1        if X[i] = Y[j]', 'L[i][j] = L[i−1][j−1] + 1        si X[i] = Y[j]'), 60, 190);
+    g.fillText(tr('L[i][j] = max(L[i−1][j], L[i][j−1])   otherwise', 'L[i][j] = max(L[i−1][j], L[i][j−1])   sinon'), 60, 250);
     g.fillStyle = '#b3261e';
-    g.fillText('cells on i + j = d are independent  →  parallel', 60, 330);
+    g.fillText(tr('cells on i + j = d are independent  →  parallel', 'cellules sur i + j = d indépendantes  →  parallèle'), 60, 330);
     g.fillStyle = '#20262e';
     g.fillText('MPI:  T ≈ (m/B + p − 1)(B·w·tc + α)', 60, 420);
-    g.fillText('CUDA: 1 launch / tile diagonal, smem + __syncthreads', 60, 480);
+    g.fillText(tr('CUDA: 1 launch / tile diagonal, smem + __syncthreads', 'CUDA : 1 lancement / diagonale de tuiles, smem + __syncthreads'), 60, 480);
     // a little DP grid with the anti-diagonal
     const ox = 1080;
     const oy = 560;
@@ -370,19 +371,19 @@ export function buildRoom(MEAS) {
     g.fillRect(0, 0, w, hh);
     g.fillStyle = '#ffad1f';
     g.font = '800 34px Inter';
-    g.fillText('PARALLEL PROGRAMMING LAB', 70, 90);
+    g.fillText(tr('PARALLEL PROGRAMMING LAB', 'LABORATOIRE DE PROGRAMMATION PARALLÈLE'), 70, 90);
     g.fillStyle = '#ffffff';
-    g.font = '800 64px Inter';
-    g.fillText('Project 1 · Longest Common Subsequence', 70, 175);
+    g.font = tr('800 64px Inter', '800 56px Inter');
+    g.fillText(tr('Project 1 · Longest Common Subsequence', 'Projet 1 · Plus longue sous-séquence commune'), 70, 175);
     g.fillStyle = '#9aa6b4';
     g.font = '600 32px Inter';
-    g.fillText('measured phase 1 · 20 000 × 20 000', 70, 240);
+    g.fillText(tr('measured phase 1 · 20 000 × 20 000', 'phase 1 mesurée · 20 000 × 20 000'), 70, 240);
     const rows = [];
     const seq = MEAS.scaling.find((r) => r.impl === 'seq' && r.m === 20000);
     const mpi = MEAS.scaling.find((r) => r.impl === 'mpi' && r.m === 20000 && r.p === 8);
     const k = (n) => MEAS.cuda.find((r) => r.impl === `cuda-k${n}` && r.m === 20000 && r.tb === 'gpu' && r.experiment === 'kernels');
-    if (seq) rows.push(['Sequential · M4 Pro', seq.t1, '#8b94a3']);
-    if (mpi) rows.push(['MPI · 8 ranks', mpi.t1, '#2f6fdb']);
+    if (seq) rows.push([tr('Sequential · M4 Pro', 'Séquentiel · M4 Pro'), seq.t1, '#8b94a3']);
+    if (mpi) rows.push([tr('MPI · 8 ranks', 'MPI · 8 rangs'), mpi.t1, '#2f6fdb']);
     for (const n of [1, 2, 3]) if (k(n)) rows.push([`CUDA k${n} · T4`, k(n).t1, n === 3 ? '#ffad1f' : '#14a39a']);
     const mx = Math.max(...rows.map((r) => r[1]), 1e-9);
     rows.forEach(([name, t, c], i) => {
@@ -520,7 +521,7 @@ export function buildRoom(MEAS) {
       g2.fillRect(0, 0, 1024, 600);
       g2.fillStyle = '#16191d';
       g2.font = '800 40px Inter';
-      g2.fillText('Run monitor', 40, 70);
+      g2.fillText(tr('Run monitor', "Suivi de l'exécution"), 40, 70);
       g2.font = '600 28px Inter';
       g2.fillStyle = '#4a5260';
       (footer || []).forEach((l, i) => g2.fillText(l, 40, 140 + i * 52));

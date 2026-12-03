@@ -6,6 +6,7 @@
 // Everything is procedural (canvas textures), so the page stays one offline file.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {tr} from './lang.js';
 
 const V3 = THREE.Vector3;
 export const ROOM = {floor: -0.75, ceil: 2.45, back: -1.55, front: 4.05, left: -3.5, right: 3.5};
@@ -94,25 +95,25 @@ const whiteboardTex = () => tex(2048, 1024, (g, w, h) => {
   for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(120,130,150,${0.025 + r() * 0.03})`; g.fillRect(r() * w, r() * h, 80 + r() * 300, 8 + r() * 30); }
   const hand = '"Bradley Hand", "Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive';
   const line = (txt, x, y, size, col) => { g.fillStyle = col; g.font = `600 ${size}px ${hand}`; g.fillText(txt, x, y); };
-  line('RSA — Project 2', 70, 120, 84, '#1d3f8f');
+  line(tr('RSA — Project 2', 'RSA — Projet 2'), 70, 120, 84, '#1d3f8f');
   line('m = p · q        φ(m) = (p − 1)(q − 1)', 70, 245, 60, '#1b1b1b');
-  line('gcd(r, φ) = 1      r · s ≡ 1  (mod φ)', 70, 340, 60, '#1b1b1b');
+  line(tr('gcd(r, φ) = 1      r · s ≡ 1  (mod φ)', 'pgcd(r, φ) = 1     r · s ≡ 1  (mod φ)'), 70, 340, 60, '#1b1b1b');
   line('C = B^r mod m        B = C^s mod m', 70, 435, 60, '#b3261e');
-  line('Alice: (5141, 7)  →  s = 4279', 70, 560, 54, '#1d6b3a');
+  line(tr('Alice: (5141, 7)  →  s = 4279', 'Alice : (5141, 7)  →  s = 4279'), 70, 560, 54, '#1d6b3a');
   line("'JEVOUSAIME' → 0755 1324 2823 3550 …", 70, 645, 54, '#1d6b3a');
   // master / workers sketch
   g.strokeStyle = '#1d3f8f'; g.lineWidth = 6;
   g.strokeRect(1460, 160, 260, 110);
-  line('master', 1515, 232, 50, '#1d3f8f');
+  line(tr('master', 'maître'), 1515, 232, 50, '#1d3f8f');
   for (let i = 0; i < 4; i++) {
     const x = 1300 + i * 170;
     g.strokeRect(x, 430, 140, 90);
     line(`w${i + 1}`, x + 40, 492, 46, '#1d3f8f');
     g.beginPath(); g.moveTo(1590, 270); g.lineTo(x + 70, 430); g.stroke();
   }
-  line('rows of 16 candidates', 1330, 600, 44, '#b3261e');
-  line('Θ(k³) per exp.  ·  attack Θ(2^(k/2))', 1180, 760, 50, '#1b1b1b');
-  line('MPI ≈ 8×   ·   CUDA ≫ when N is huge', 1180, 850, 50, '#1d6b3a');
+  line(tr('rows of 16 candidates', 'lignes de 16 candidats'), 1330, 600, 44, '#b3261e');
+  line(tr('Θ(k³) per exp.  ·  attack Θ(2^(k/2))', 'Θ(k³) par exp. · attaque Θ(2^(k/2))'), 1180, 760, 50, '#1b1b1b');
+  line(tr('MPI ≈ 8×   ·   CUDA ≫ when N is huge', 'MPI ≈ 8×  ·  CUDA ≫ si N est énorme'), 1180, 850, 50, '#1d6b3a');
 });
 
 const posterTex = () => tex(800, 1100, (g, w, h) => {
@@ -121,7 +122,7 @@ const posterTex = () => tex(800, 1100, (g, w, h) => {
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.fillStyle = '#ff6a1a'; g.fillRect(60, 80, 120, 14);
   g.fillStyle = '#ffffff'; g.font = '800 92px Inter, sans-serif';
-  g.fillText('PARALLEL', 60, 220); g.fillText('COMPUTING', 60, 320); g.fillText('LAB', 60, 420);
+  g.fillText(tr('PARALLEL', 'LABO DE'), 60, 220); g.fillText(tr('COMPUTING', 'CALCUL'), 60, 320); g.fillText(tr('LAB', 'PARALLÈLE'), 60, 420);
   g.fillStyle = '#9fb0c8'; g.font = '500 38px Inter, sans-serif';
   g.fillText('MPI · CUDA · RSA', 60, 500);
   // grid of cores
@@ -327,7 +328,7 @@ export function buildRoom(scene) {
     g.fillText(footer.slice(0, 86), 30, 860);
     scrTex.needsUpdate = true;
   }
-  setScreen('$ make test', ['===> 328 passed, 0 failed', '', 'ready — choose a scenario and press Run'], '');
+  setScreen('$ make test', ['===> 328 passed, 0 failed', '', tr('ready — choose a scenario and press Run', 'prêt — choisissez un scénario et appuyez sur Lancer')], '');
 
   // keyboard + mouse
   const kb = new THREE.Mesh(new RoundedBoxGeometry(0.43, 0.014, 0.13, 2, 0.004), std({color: '#d7d9dd', roughness: 0.45, metalness: 0.6}));

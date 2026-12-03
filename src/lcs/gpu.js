@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {box, brushed, canvasTex, COL, cyl, honeycomb, led, M, roundRect, smColor, textPlane} from './mats.js';
 import {SM_COUNT} from './sched.js';
+import {tr} from './lang.js';
 
 const BENCH_Y = 0.76;
 const SCREEN = 0.66;
@@ -132,7 +133,7 @@ export function buildGPU() {
   box(1.1, 0.04, 0.8, M.table, 0, BENCH_Y - 0.02, 0, root, 0.008);
   box(1.1, 0.012, 0.8, M.tableEdge, 0, BENCH_Y - 0.046, 0, root);
   for (const x of [-0.5, 0.5]) for (const z of [-0.34, 0.34]) cyl(0.022, BENCH_Y - 0.05, M.tableEdge, x, (BENCH_Y - 0.05) / 2, z, root);
-  const benchLabel = textPlane('CUDA NODE · Tesla T4 (Colab)', {h: 0.026, color: '#2b3038', weight: 800});
+  const benchLabel = textPlane(tr('CUDA NODE · Tesla T4 (Colab)', 'NŒUD CUDA · Tesla T4 (Colab)'), {h: 0.026, color: '#2b3038', weight: 800});
   benchLabel.position.set(0, BENCH_Y - 0.021, 0.4015);
   root.add(benchLabel);
 
@@ -153,9 +154,9 @@ export function buildGPU() {
     honeycomb(g, 40, 30, w - 80, 90, 7, '#5e646c');
     g.fillStyle = '#2b3038';
     g.font = '800 26px Inter';
-    g.fillText('GPU SERVER 2U', 40, 170);
+    g.fillText(tr('GPU SERVER 2U', 'SERVEUR GPU 2U'), 40, 170);
     g.font = '600 18px Inter';
-    g.fillText('lift to service · 1 × Tesla T4', 40, 205);
+    g.fillText(tr('lift to service · 1 × Tesla T4', "soulever pour l'entretien · 1 × Tesla T4"), 40, 205);
   });
   const lidTop = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({map: ventTex, metalness: 0.5, roughness: 0.45}));
   lidTop.position.set(0, HH + 0.0016, 0.2);
@@ -334,7 +335,7 @@ export function buildGPU() {
   box(SCREEN + 0.06, SCREEN + 0.1, 0.03, M.frame, 0, -0.015, -0.017, disp, 0.012);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN, SCREEN), new THREE.MeshBasicMaterial({map: dieTex(), toneMapped: false}));
   disp.add(screen);
-  const dispTitle = textPlane('TU104 DIE · 40 SM ACTIVE · ×28', {h: 0.026, color: '#e8eaed', weight: 800});
+  const dispTitle = textPlane(tr('TU104 DIE · 40 SM ACTIVE · ×28', 'PUCE TU104 · 40 SM ACTIFS · ×28'), {h: 0.026, color: '#e8eaed', weight: 800});
   dispTitle.position.set(0, -SCREEN / 2 - 0.038, 0.001);
   disp.add(dispTitle);
   const sms = [];

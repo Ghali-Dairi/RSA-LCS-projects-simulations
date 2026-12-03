@@ -3,6 +3,7 @@
 //   splitmix64 generator, random_start (top two bits set, odd), sieve by odd d < 2000, Miller-Rabin with the first
 //   20 primes as bases, s = r^-1 mod phi, the semiprime generator of the "factor" command.
 // No three.js here: the scene and the schedule read these results.
+import {tr} from './lang.js';
 
 const M64 = (1n << 64n) - 1n;
 
@@ -216,19 +217,20 @@ export const MSG_OK = /^[A-Z0-9 ]+$/;
 export function checkCustom(p, q, r, text) {
   const big = (v) => (/^\d+$/.test(String(v).trim()) ? BigInt(String(v).trim()) : null);
   const P = big(p), Q = big(q), Rr = big(r);
-  if (P === null || Q === null || Rr === null) return 'p, q and r must be whole numbers.';
-  if (P > 1000000n || Q > 1000000n) return 'Keep p and q below 1 000 000 so every step stays readable.';
-  if (!isPrime64(P)) return `p = ${P} is not prime (${smallestFactor(P)} divides it).`;
-  if (!isPrime64(Q)) return `q = ${Q} is not prime (${smallestFactor(Q)} divides it).`;
-  if (P === Q) return 'p and q must be two different primes.';
-  if (P * Q < 100n) return 'm = p·q must be at least 100 (blocks of at least 2 digits).';
+  if (P === null || Q === null || Rr === null) return tr('p, q and r must be whole numbers.', 'p, q et r doivent être des nombres entiers.');
+  if (P > 1000000n || Q > 1000000n) return tr('Keep p and q below 1 000 000 so every step stays readable.', 'Gardez p et q inférieurs à 1 000 000 pour que chaque étape reste lisible.');
+  if (!isPrime64(P)) return tr(`p = ${P} is not prime (${smallestFactor(P)} divides it).`, `p = ${P} n'est pas premier (divisible par ${smallestFactor(P)}).`);
+  if (!isPrime64(Q)) return tr(`q = ${Q} is not prime (${smallestFactor(Q)} divides it).`, `q = ${Q} n'est pas premier (divisible par ${smallestFactor(Q)}).`);
+  if (P === Q) return tr('p and q must be two different primes.', 'p et q doivent être deux nombres premiers distincts.');
+  if (P * Q < 100n) return tr('m = p·q must be at least 100 (blocks of at least 2 digits).', "m = p·q doit valoir au moins 100 (blocs d'au moins 2 chiffres).");
   const phi = (P - 1n) * (Q - 1n);
-  if (Rr <= 1n || Rr >= phi) return `r must be between 2 and φ(m) − 1 = ${phi - 1n}.`;
-  if (egcd(phi, Rr).g !== 1n) return `r = ${Rr} shares the factor ${egcd(phi, Rr).g} with φ(m) = ${phi}: it has no inverse. Try another r (an odd prime that does not divide φ).`;
+  if (Rr <= 1n || Rr >= phi) return tr(`r must be between 2 and φ(m) − 1 = ${phi - 1n}.`, `r doit être compris entre 2 et φ(m) − 1 = ${phi - 1n}.`);
+  if (egcd(phi, Rr).g !== 1n) return tr(`r = ${Rr} shares the factor ${egcd(phi, Rr).g} with φ(m) = ${phi}: it has no inverse. Try another r (an odd prime that does not divide φ).`,
+    `r = ${Rr} a le facteur ${egcd(phi, Rr).g} en commun avec φ(m) = ${phi} : il n'a pas d'inverse. Essayez un autre r (un nombre premier impair qui ne divise pas φ).`);
   const T = String(text || '').toUpperCase();
-  if (!T.trim()) return 'Type a message.';
-  if (!MSG_OK.test(T)) return 'The message may use the letters A–Z, digits and spaces.';
-  if (T.length > 24) return 'Keep the message to 24 characters.';
+  if (!T.trim()) return tr('Type a message.', 'Saisissez un message.');
+  if (!MSG_OK.test(T)) return tr('The message may use the letters A–Z, digits and spaces.', 'Le message ne peut contenir que les lettres A–Z, des chiffres et des espaces.');
+  if (T.length > 24) return tr('Keep the message to 24 characters.', 'Le message est limité à 24 caractères.');
   return null;
 }
 function smallestFactor(n) {

@@ -9,6 +9,8 @@ They were made during the labs of our **Parallel Programming** course. Their pur
 
 **Open them in your browser:** use the website link of this repository (in the *About* box), or open `index.html` after downloading it.
 
+Both simulators are available in **English and French**: switch with the `EN | FR` control in the top bar (or add `?lang=fr` / `?lang=en` to the address).
+
 ![LCS Machine Lab: the traceback of the subject example, drawn with arrows](docs/images/lcs.jpg)
 
 ---
@@ -74,6 +76,7 @@ While a run plays, the bar at the bottom explains what is happening in plain wor
 | `1`–`9` | camera views |
 | `H` | hide the panels |
 | `?` | help and *Learn the basics* |
+| `EN` · `FR` | language (top bar) |
 | Drag · wheel | orbit · zoom |
 
 Each simulator is a single HTML file with everything inside (3D engine, fonts, data). After downloading it, it also works offline: just open `lcs/index.html` or `rsa/index.html`.
@@ -131,8 +134,8 @@ The build bundles the sources with [esbuild](https://esbuild.github.io/) and inl
 ├── index.html            landing page (choose a simulator and a language)
 ├── lcs/index.html        LCS Machine Lab, built
 ├── rsa/index.html        RSA Parallel Machine Lab, built
-├── src/lcs/              LCS sources: scene, matrix, MPI/CUDA schedule, console
-├── src/rsa/              RSA sources: scene, RSA arithmetic, schedule, console
+├── src/lcs/              LCS sources: scene, matrix, MPI/CUDA schedule, console, EN/FR texts
+├── src/rsa/              RSA sources: scene, RSA arithmetic, schedule, console, EN/FR texts
 ├── scripts/build.mjs     builds both pages
 └── docs/images/          screenshots
 ```
@@ -146,9 +149,11 @@ Deux simulateurs 3D interactifs, réalisés dans le cadre des travaux pratiques 
 - **la plus longue sous-séquence commune (LCS)** : le remplissage de la matrice des scores, la remontée (*traceback*), puis l'exécution en pipeline sur un cluster MPI et sur un GPU CUDA ;
 - **RSA** : la génération des clés (crible, Miller–Rabin, Euclide étendu), le chiffrement et le déchiffrement par exponentiation modulaire, et l'attaque par divisions successives, en séquentiel, avec MPI et sur GPU.
 
-On peut suivre des scénarios guidés ou saisir ses propres séquences, sa propre clé et son propre message. Une barre en bas de l'écran explique chaque étape, et une carte résume à la fin comment le résultat a été obtenu.
+On peut suivre des scénarios guidés ou saisir ses propres séquences, sa propre clé et son propre message. Une barre en bas de l'écran explique chaque étape, et une carte résume à la fin comment le résultat a été obtenu. Les deux simulateurs sont disponibles en français et en anglais (bouton `EN | FR` en haut, ou `?lang=fr` dans l'adresse).
 
 **Les ouvrir :** lien du site dans l'encadré *About* du dépôt, ou `index.html` après téléchargement.
+
+![Le simulateur LCS en français : la remontée de vos propres séquences](docs/images/lcs-fr.jpg)
 
 ---
 

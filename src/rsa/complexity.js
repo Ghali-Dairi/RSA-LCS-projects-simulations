@@ -7,6 +7,7 @@
 import {buildSchedule, placeRanks, MEASURED, cpuFull, gpuFull, gpuCap, allreduceCost} from './model.js';
 import {BENCH} from './bench.js';
 import {semiprime} from './rsa.js';
+import {tr} from './lang.js';
 
 // ------------------------------------------------------------------------------------------------ computation
 export const KEY_BITS = [256, 320, 384, 448, 512, 640, 768, 896, 1024, 1280, 1536, 1792, 2048];
@@ -207,27 +208,27 @@ function keySpec(run) {
   const slope = fitSlope(seq), slopeG = fitSlope(cuda), slopeM = fitSlope(mpi);
   const mS = measuredPerBlock('seq'), mM = topo === 'single' ? measuredPerBlock('mpi', pm) : [], mC = measuredPerBlock('cuda');
   const [y0, y1] = rangeOf([...seq, ...mpi, ...cuda, ...mS, ...mM, ...mC].map((d) => d.y));
-  const tip = (who) => (p) => `${who} · ${p.x} bits: ${fmtT(p.y)} per block (model, decrypt)`;
-  const mtip = (who) => (d) => `${who} measured · ${d.x} bits: ${fmtT(d.y)} per block ((enc+dec) / ${d.n} blocks)`;
-  const mpiName = `MPI p=${pm}${topo === 'cluster' ? ' ·4 nodes' : ''}`;
+  const tip = (who) => (p) => tr(`${who} · ${p.x} bits: ${fmtT(p.y)} per block (model, decrypt)`, `${who} · ${p.x} bits : ${fmtT(p.y)} par bloc (modèle, déchiffrement)`);
+  const mtip = (who) => (d) => tr(`${who} measured · ${d.x} bits: ${fmtT(d.y)} per block ((enc+dec) / ${d.n} blocks)`, `${who} mesuré · ${d.x} bits : ${fmtT(d.y)} par bloc ((chiffr.+déchiffr.) / ${d.n} blocs)`);
+  const mpiName = `MPI p=${pm}${topo === 'cluster' ? tr(' ·4 nodes', ' ·4 nœuds') : ''}`;
   return {
     slope, slopeG, slopeM, pm, mpiName,
     o: {
-      aria: 'one block exponentiation time against key size, log-log',
+      aria: tr('one block exponentiation time against key size, log-log', "temps d'exponentiation d'un bloc selon la taille de clé, log-log"),
       x0: 256, x1: 2048, xlog: true, xticks: [256, 512, 1024, 2048], xfmt: (v, last) => (last ? `${v} bits` : String(v)),
       y0, y1,
       vlines: [{x: Math.min(2048, Math.max(256, run.bits)), color: 'rgba(20,24,33,0.35)'}],
       series: [
-        {pts: seq, color: C.seq, label: 'seq 1 core', tip: tip('seq')},
+        {pts: seq, color: C.seq, label: tr('seq 1 core', 'séq. 1 cœur'), tip: tip(tr('seq', 'séq.'))},
         {pts: mpi, color: C.mpi, label: mpiName, tip: tip(mpiName)},
         {pts: cuda, color: C.cuda, label: 'CUDA T4', tip: tip('CUDA T4 (N = 1024)')},
       ],
       dots: [
-        ...mS.map((d) => ({...d, color: C.seq, tip: mtip('seq')(d)})),
+        ...mS.map((d) => ({...d, color: C.seq, tip: mtip(tr('seq', 'séq.'))(d)})),
         ...mM.map((d) => ({...d, color: C.mpi, tip: mtip(mpiName)(d)})),
         ...mC.map((d) => ({...d, color: C.cuda, tip: mtip('CUDA T4')(d)})),
       ],
-      notes: [{x: 6, y: 11, cls: 'cx-nt', html: `seq slope ≈ <tspan class="cx-em">${slope.toFixed(2)}</tspan> → Θ(k³)`}, {x: 6, y: 23, cls: 'cx-nt cx-sm', html: `MPI ${slopeM.toFixed(2)} · T4 ${slopeG.toFixed(2)}`}],
+      notes: [{x: 6, y: 11, cls: 'cx-nt', html: tr(`seq slope ≈ <tspan class="cx-em">${slope.toFixed(2)}</tspan> → Θ(k³)`, `pente séq. ≈ <tspan class="cx-em">${slope.toFixed(2)}</tspan> → Θ(k³)`)}, {x: 6, y: 23, cls: 'cx-nt cx-sm', html: `MPI ${slopeM.toFixed(2)} · T4 ${slopeG.toFixed(2)}`}],
     },
   };
 }
@@ -239,20 +240,20 @@ function procSpec(run) {
   const [y0, y1] = rangeOf(vals);
   const cur = Math.min(P_MAX, Math.max(1, run.p || 1));
   const dots = P.measured.map((d) => ({...d, color: d.impl === 'seq' ? C.seq : C.mpi,
-    tip: `${d.impl === 'seq' ? 'seq' : `MPI p=${d.x}`} measured: ${fmtT(d.y)} (speedup ×${(P.t1 / d.y).toFixed(2)} vs model T1)`}));
-  if (P.cudaMeasured) dots.push({x: P_MAX, y: P.cudaMeasured, color: C.cuda, hollow: true, tip: `CUDA T4 measured: ${fmtT(P.cudaMeasured)}`});
+    tip: tr(`${d.impl === 'seq' ? 'seq' : `MPI p=${d.x}`} measured: ${fmtT(d.y)} (speedup ×${(P.t1 / d.y).toFixed(2)} vs model T1)`, `${d.impl === 'seq' ? 'séq.' : `MPI p=${d.x}`} mesuré : ${fmtT(d.y)} (accélération ×${(P.t1 / d.y).toFixed(2)} par rapport à T1 du modèle)`)}));
+  if (P.cudaMeasured) dots.push({x: P_MAX, y: P.cudaMeasured, color: C.cuda, hollow: true, tip: tr(`CUDA T4 measured: ${fmtT(P.cudaMeasured)}`, `CUDA T4 mesuré : ${fmtT(P.cudaMeasured)}`)});
   return {
     P, att, cur,
     o: {
-      aria: 'run time against number of MPI processes, log time axis',
+      aria: tr('run time against number of MPI processes, log time axis', "temps d'exécution selon le nombre de processus MPI, axe des temps logarithmique"),
       x0: 0.6, x1: P_MAX + 0.4, xlog: false, xticks: [1, 2, 4, 6, 8, 10, 12], xfmt: (v, last) => (last ? `p=${v}` : String(v)),
       y0, y1,
-      bands: [{x0: 8.5, x1: P_MAX + 0.4, label: 'E-cores ×0.62'}],
+      bands: [{x0: 8.5, x1: P_MAX + 0.4, label: tr('E-cores ×0.62', 'cœurs E ×0.62')}],
       vlines: run.impl === 'mpi' ? [{x: cur, color: C.mpi}] : [],
-      hlines: [{y: P.cuda, color: C.cuda, label: 'CUDA T4', dash: '', tip: `CUDA T4 (model): ${fmtT(P.cuda)}`}],
+      hlines: [{y: P.cuda, color: C.cuda, label: 'CUDA T4', dash: '', tip: tr(`CUDA T4 (model): ${fmtT(P.cuda)}`, `CUDA T4 (modèle) : ${fmtT(P.cuda)}`)}],
       series: [
-        {pts: P.ideal, color: C.ink3, dash: '4 3', w: 1.5, label: 'ideal T₁/p', tip: (p) => `ideal p=${p.x}: ${fmtT(p.y)}`},
-        {pts: P.model, color: C.mpi, label: 'MPI model', tip: (p) => `${p.x === 1 ? 'seq' : `MPI p=${p.x}`} (model): ${fmtT(p.y)} · speedup ×${(P.t1 / p.y).toFixed(2)} · efficiency ${Math.round((100 * P.t1) / p.y / p.x)}%`},
+        {pts: P.ideal, color: C.ink3, dash: '4 3', w: 1.5, label: tr('ideal T₁/p', 'idéal T₁/p'), tip: (p) => tr(`ideal p=${p.x}: ${fmtT(p.y)}`, `idéal p=${p.x} : ${fmtT(p.y)}`)},
+        {pts: P.model, color: C.mpi, label: tr('MPI model', 'modèle MPI'), tip: (p) => tr(`${p.x === 1 ? 'seq' : `MPI p=${p.x}`} (model): ${fmtT(p.y)} · speedup ×${(P.t1 / p.y).toFixed(2)} · efficiency ${Math.round((100 * P.t1) / p.y / p.x)}%`, `${p.x === 1 ? 'séq.' : `MPI p=${p.x}`} (modèle) : ${fmtT(p.y)} · accélération ×${(P.t1 / p.y).toFixed(2)} · efficacité ${Math.round((100 * P.t1) / p.y / p.x)} %`)},
       ],
       dots,
     },
@@ -261,12 +262,12 @@ function procSpec(run) {
 
 // ------------------------------------------------------------------------------------------------ table
 const ROWS = [
-  {id: 'keygen', part: 'prime search', sub: 'keygen, k/2-bit p, q',
-    seq: 'Θ(k⁴) = ~k cand. × Θ(k³)', mpi: 'Θ(k⁴)/(p−1) · master/worker rows', cuda: 'Θ(k⁴)/K · batches of K cand.'},
-  {id: 'bulk', part: 'encrypt / decrypt', sub: 'N blocks of k bits',
-    seq: 'N·Θ(k³)', mpi: 'N·Θ(k³)/p + O(N·k) comm', cuda: 'N·Θ(k³)/min(N, T)'},
-  {id: 'attack', part: 'factor m', sub: 'trial division, k-bit m',
-    seq: 'Θ(2^(k/2))', mpi: 'Θ(2^(k/2))/p + 1 Allreduce/round', cuda: 'Θ(2^(k/2))/threads · 2¹⁸/launch'},
+  {id: 'keygen', part: tr('prime search', 'recherche de premiers'), sub: tr('keygen, k/2-bit p, q', 'keygen, p, q de k/2 bits'),
+    seq: 'Θ(k⁴) = ~k cand. × Θ(k³)', mpi: tr('Θ(k⁴)/(p−1) · master/worker rows', 'Θ(k⁴)/(p−1) · lignes maître/travailleurs'), cuda: tr('Θ(k⁴)/K · batches of K cand.', 'Θ(k⁴)/K · lots de K cand.')},
+  {id: 'bulk', part: tr('encrypt / decrypt', 'chiffrer / déchiffrer'), sub: tr('N blocks of k bits', 'N blocs de k bits'),
+    seq: 'N·Θ(k³)', mpi: tr('N·Θ(k³)/p + O(N·k) comm', 'N·Θ(k³)/p + O(N·k) comm.'), cuda: 'N·Θ(k³)/min(N, T)'},
+  {id: 'attack', part: tr('factor m', 'factoriser m'), sub: tr('trial division, k-bit m', 'divisions successives, m de k bits'),
+    seq: 'Θ(2^(k/2))', mpi: tr('Θ(2^(k/2))/p + 1 Allreduce/round', 'Θ(2^(k/2))/p + 1 Allreduce/tour'), cuda: tr('Θ(2^(k/2))/threads · 2¹⁸/launch', 'Θ(2^(k/2))/threads · 2¹⁸/lancement')},
 ];
 const rowOf = (s) => (s === 'keygen' ? 'keygen' : s === 'attack' ? 'attack' : 'bulk');
 
@@ -315,10 +316,10 @@ export function mountComplexity(el) {
   }
   el.innerHTML = `
     <div class="cx-root">
-      <section class="cx-b cx-k"><div class="cx-hd"><h5>Time vs key size</h5><p data-k="h1"></p></div><div class="cx-plot" data-k="c1"></div></section>
-      <section class="cx-b cx-p"><div class="cx-hd"><h5>Time vs processes</h5><p data-k="h2"></p></div><div class="cx-plot" data-k="c2"></div></section>
-      <section class="cx-b cx-t"><div class="cx-hd"><h5>Θ per part</h5><p>k = key bits, N = blocks, p = ranks</p></div>
-        <table class="cx-tb"><thead><tr><th></th><th>sequential</th><th>MPI</th><th>CUDA</th></tr></thead><tbody data-k="tb"></tbody></table>
+      <section class="cx-b cx-k"><div class="cx-hd"><h5>${tr('Time vs key size', 'Temps selon la taille de clé')}</h5><p data-k="h1"></p></div><div class="cx-plot" data-k="c1"></div></section>
+      <section class="cx-b cx-p"><div class="cx-hd"><h5>${tr('Time vs processes', 'Temps selon le nombre de processus')}</h5><p data-k="h2"></p></div><div class="cx-plot" data-k="c2"></div></section>
+      <section class="cx-b cx-t"><div class="cx-hd"><h5>${tr('Θ per part', 'Θ par partie')}</h5><p>${tr('k = key bits, N = blocks, p = ranks', 'k = bits de clé, N = blocs, p = rangs')}</p></div>
+        <table class="cx-tb"><thead><tr><th></th><th>${tr('sequential', 'séquentiel')}</th><th>MPI</th><th>CUDA</th></tr></thead><tbody data-k="tb"></tbody></table>
         <div class="cx-live" data-k="live"></div></section>
     </div>`;
   const q = (k) => el.querySelector(`[data-k="${k}"]`);
@@ -347,7 +348,7 @@ export function mountComplexity(el) {
     if (k1 !== key1) {
       key1 = k1;
       spec1 = keySpec(run);
-      q('h1').innerHTML = `per block: model tDec/${N_BLOCKS} ${mark(C.seq, 'dot')}measured (enc+dec)/N`;
+      q('h1').innerHTML = tr(`per block: model tDec/${N_BLOCKS} ${mark(C.seq, 'dot')}measured (enc+dec)/N`, `par bloc : modèle tDec/${N_BLOCKS} ${mark(C.seq, 'dot')}mesuré (chiffr.+déchiffr.)/N`);
       draw(c1, spec1);
     }
     const b = baseOf(run);
@@ -356,11 +357,11 @@ export function mountComplexity(el) {
       key2 = k2;
       spec2 = procSpec(run);
       const P = spec2.P;
-      const what = spec2.att ? `factor ${b.abits}-bit m` : `${run.scenario !== 'bulk' ? `${run.scenario} → ` : ''}bulk ${b.bits} b × ${b.blocks}`;
+      const what = spec2.att ? tr(`factor ${b.abits}-bit m`, `factoriser m de ${b.abits} bits`) : `${run.scenario !== 'bulk' ? `${run.scenario === 'custom' ? tr('custom', 'perso') : run.scenario} → ` : ''}${tr('bulk', 'blocs')} ${b.bits} b × ${b.blocks}`;
       const at = P.model[spec2.cur - 1];
       const curTxt = run.impl === 'mpi' ? ` · p=${spec2.cur}: <b>${fmtT(at.y)}</b> ×${(P.t1 / at.y).toFixed(2)} ${Math.round((100 * P.t1) / at.y / spec2.cur)}%` : '';
-      const noMeas = !P.measured.length ? (P.seedNote ? ' · measured at seed 1 only' : ' · no measured run here') : '';
-      q('h2').innerHTML = `1 node · ${what}${curTxt}${noMeas} ${mark(C.mpi, 'dot')}measured`;
+      const noMeas = !P.measured.length ? (P.seedNote ? tr(' · measured at seed 1 only', ' · mesuré avec la graine 1 seulement') : tr(' · no measured run here', ' · aucune mesure pour ce cas')) : '';
+      q('h2').innerHTML = tr(`1 node · ${what}${curTxt}${noMeas} ${mark(C.mpi, 'dot')}measured`, `1 nœud · ${what}${curTxt}${noMeas} ${mark(C.mpi, 'dot')}mesuré`);
       draw(c2, spec2);
     }
     const k3 = `${rowOf(run.scenario)}|${run.bits}|${run.blocks}`;
@@ -370,7 +371,8 @@ export function mountComplexity(el) {
       q('tb').innerHTML = ROWS.map((r) => `<tr class="${r.id === rowOf(run.scenario) ? 'cx-on' : ''}"><td>${r.part}<i>${r.sub}</i></td><td>${r.seq}</td><td>${r.mpi}</td><td>${
         r.id === 'bulk' ? `N·Θ(k³)/min(N, T≈${T})` : r.cuda}</td></tr>`).join('');
       const d = doublingRatio(run.bits);
-      q('live').innerHTML = `at <b>${run.bits}</b> bits: doubling k multiplies one exponentiation by <b>×${d.cpu.toFixed(2)}</b> on a P-core, <b>×${d.gpu.toFixed(2)}</b> on a T4 thread${d.extrapolated ? ' (extrapolated)' : ''} · Θ(k³) predicts ×8`;
+      q('live').innerHTML = tr(`at <b>${run.bits}</b> bits: doubling k multiplies one exponentiation by <b>×${d.cpu.toFixed(2)}</b> on a P-core, <b>×${d.gpu.toFixed(2)}</b> on a T4 thread${d.extrapolated ? ' (extrapolated)' : ''} · Θ(k³) predicts ×8`,
+        `à <b>${run.bits}</b> bits : doubler k multiplie le temps d'une exponentiation par <b>×${d.cpu.toFixed(2)}</b> sur un cœur P, <b>×${d.gpu.toFixed(2)}</b> sur un thread du T4${d.extrapolated ? ' (extrapolé)' : ''} · Θ(k³) prévoit ×8`);
     }
   }
   return {update};

@@ -4,6 +4,7 @@
 // instance carries its start / end / traceback times, the page only moves one uniform (the clock).
 import * as THREE from 'three';
 import {box, COL, cyl, M, RANK_COLORS, textPlane, unitColor} from './mats.js';
+import {tr} from './lang.js';
 
 export const TABLE_Y = 0.725;
 const SURF = TABLE_Y + 0.02;
@@ -16,7 +17,7 @@ export function buildBoard() {
   box(1.66, 0.016, 1.66, M.tableEdge, 0, TABLE_Y - 0.058, 0, root);
   for (const x of [-0.75, 0.75]) for (const z of [-0.75, 0.75]) cyl(0.025, TABLE_Y - 0.066, M.tableEdge, x, (TABLE_Y - 0.066) / 2, z, root);
   box(1.5, 0.02, 1.5, M.slate, 0, TABLE_Y + 0.01, 0, root, 0.006);
-  const title = textPlane('SCORE MATRIX  L[i][j]', {h: 0.03, color: '#2b3038', weight: 800});
+  const title = textPlane(tr('SCORE MATRIX  L[i][j]', 'MATRICE DES SCORES  L[i][j]'), {h: 0.03, color: '#2b3038', weight: 800});
   title.position.set(0, TABLE_Y - 0.025, 0.8515);
   root.add(title);
 
@@ -154,13 +155,13 @@ vE = uAcc * comp * 0.85 + uTr * tr * 0.5 + vec3(hov * 0.3);`,
       root.add(c);
       labels.push(c);
     }
-    const ax = textPlane(exact ? 'X  (rows i →)' : `X  · ${sol.m.toLocaleString('en-US')} rows (each cube ${Math.ceil(sol.m / Gi)} rows)`, {h: 0.024, color: '#d8dde4', weight: 700});
+    const ax = textPlane(exact ? tr('X  (rows i →)', 'X  (lignes i →)') : tr(`X  · ${sol.m.toLocaleString('en-US')} rows (each cube ${Math.ceil(sol.m / Gi)} rows)`, `X  · ${sol.m.toLocaleString('en-US')} lignes (chaque cube : ${Math.ceil(sol.m / Gi)} lignes)`), {h: 0.024, color: '#d8dde4', weight: 700});
     ax.visible = !lettered;
     ax.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
     ax.position.set(-0.712, SURF + 0.001, 0);
     root.add(ax);
     labels.push(ax);
-    const ay = textPlane(exact ? 'Y  (columns j →)' : `Y  · ${sol.n.toLocaleString('en-US')} columns`, {h: 0.024, color: '#d8dde4', weight: 700});
+    const ay = textPlane(exact ? tr('Y  (columns j →)', 'Y  (colonnes j →)') : tr(`Y  · ${sol.n.toLocaleString('en-US')} columns`, `Y  · ${sol.n.toLocaleString('en-US')} colonnes`), {h: 0.024, color: '#d8dde4', weight: 700});
     ay.visible = !lettered;
     ay.rotation.x = -Math.PI / 2;
     ay.position.set(0, SURF + 0.001, -0.712);
@@ -330,8 +331,8 @@ vE = uAcc * comp * 0.85 + uTr * tr * 0.5 + vec3(hov * 0.3);`,
     const mode = S.cfg.mode;
     if (mode === 'seq') {
       arrow(left + W * 0.04, zb, left + W * 0.96, zb);
-      tag('1 · along a row: j = 1 → n', left + W / 2, zb + 0.045, '#9a5b00');
-      down('2 · then the next row: i + 1');
+      tag(tr('1 · along a row: j = 1 → n', "1 · le long d'une ligne : j = 1 → n"), left + W / 2, zb + 0.045, '#9a5b00');
+      down(tr('2 · then the next row: i + 1', '2 · puis la ligne suivante : i + 1'));
     } else if (mode === 'mpi' && S.p > 1) {
       const n = sol.n;
       const q = Math.floor(n / S.p);
@@ -341,11 +342,11 @@ vE = uAcc * comp * 0.85 + uTr * tr * 0.5 + vec3(hov * 0.3);`,
         const w = Math.min(0.06, (W / S.p) * 0.42);
         arrow(x - w, zb, x + w, zb, MAT.win, 0.0042);
       }
-      tag('halo → each rank sends its last column to the next rank', left + W / 2, zb + 0.045, '#2f6fdb');
-      down('blocks of B rows, one after another');
+      tag(tr('halo → each rank sends its last column to the next rank', 'halo → chaque rang envoie sa dernière colonne au rang suivant'), left + W / 2, zb + 0.045, '#2f6fdb');
+      down(tr('blocks of B rows, one after another', "blocs de B lignes, l'un après l'autre"));
     } else if (mode === 'cuda') {
       arrow(left + W * 0.05, back + D * 0.05, left + W * 0.95, back + D * 0.95, MAT.deco, 0.006);
-      tag(S.cfg.kernel === 3 ? '↘ one diagonal of T×T tiles at a time' : '↘ one anti-diagonal at a time, all its cells together', left + W / 2, zb + 0.012, '#9a5b00');
+      tag(S.cfg.kernel === 3 ? tr('↘ one diagonal of T×T tiles at a time', '↘ une diagonale de tuiles T×T à la fois') : tr('↘ one anti-diagonal at a time, all its cells together', '↘ une anti-diagonale à la fois, toutes ses cellules ensemble'), left + W / 2, zb + 0.012, '#9a5b00');
     }
   }
 
@@ -397,7 +398,7 @@ vE = uAcc * comp * 0.85 + uTr * tr * 0.5 + vec3(hov * 0.3);`,
           l.position.set(xa, SURF + 0.0008, back + D / 2);
           deco.add(l);
         }
-        const tag = textPlane(`RANK ${r}`, {h: Math.min(0.028, (xb - xa) * 0.3), color: '#ffffff', weight: 800, bg: RANK_COLORS[r], pad: 0.3});
+        const tag = textPlane(tr(`RANK ${r}`, `RANG ${r}`), {h: Math.min(0.028, (xb - xa) * 0.3), color: '#ffffff', weight: 800, bg: RANK_COLORS[r], pad: 0.3});
         tag.rotation.x = -Math.PI / 2;
         tag.position.set((xa + xb) / 2, SURF + 0.001, back + D + 0.035);
         deco.add(tag);
@@ -427,17 +428,17 @@ vE = uAcc * comp * 0.85 + uTr * tr * 0.5 + vec3(hov * 0.3);`,
         l.position.set(left + W / 2, SURF + 0.0007, z);
         deco.add(l);
       }
-      const note = textPlane(every > 1 ? `tile grid: every ${every} tiles of ${T}×${T}` : `tiles of ${T}×${T} cells`, {h: 0.022, color: '#ffffff', weight: 700, bg: '#2b3038', pad: 0.3});
+      const note = textPlane(every > 1 ? tr(`tile grid: every ${every} tiles of ${T}×${T}`, `grille : un trait toutes les ${every} tuiles de ${T}×${T}`) : tr(`tiles of ${T}×${T} cells`, `tuiles de ${T}×${T} cellules`), {h: 0.022, color: '#ffffff', weight: 700, bg: '#2b3038', pad: 0.3});
       note.rotation.x = -Math.PI / 2;
       note.position.set(0, SURF + 0.001, back + D + 0.035);
       deco.add(note);
     } else if (mode === 'cuda') {
-      const note = textPlane(`kernel ${S.cfg.kernel}: one launch per anti-diagonal · ${sol.m + sol.n - 1} launches`, {h: 0.022, color: '#ffffff', weight: 700, bg: '#2b3038', pad: 0.3});
+      const note = textPlane(tr(`kernel ${S.cfg.kernel}: one launch per anti-diagonal · ${sol.m + sol.n - 1} launches`, `noyau ${S.cfg.kernel} : un lancement par anti-diagonale · ${sol.m + sol.n - 1} lancements`), {h: 0.022, color: '#ffffff', weight: 700, bg: '#2b3038', pad: 0.3});
       note.rotation.x = -Math.PI / 2;
       note.position.set(0, SURF + 0.001, back + D + 0.035);
       deco.add(note);
     } else {
-      const note = textPlane('sequential: row by row, one core', {h: 0.022, color: '#ffffff', weight: 700, bg: '#2b3038', pad: 0.3});
+      const note = textPlane(tr('sequential: row by row, one core', 'séquentiel : ligne par ligne, un seul cœur'), {h: 0.022, color: '#ffffff', weight: 700, bg: '#2b3038', pad: 0.3});
       note.rotation.x = -Math.PI / 2;
       note.position.set(0, SURF + 0.001, back + D + 0.035);
       deco.add(note);

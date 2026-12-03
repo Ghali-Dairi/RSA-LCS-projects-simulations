@@ -1,6 +1,7 @@
 // The overlay: the control console (numbered steps, option cards, switches, sliders), the
 // telemetry panel (clock, readouts, per-unit Gantt chart, comparison, terminal log), the timeline and the
 // callouts. Components here only build DOM and report changes; app.js owns the state.
+import {LANG, setLang, tr} from './lang.js';
 
 export const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -161,24 +162,34 @@ export function buildLayout(app) {
   const top = h(
     'header',
     {class: 'top'},
-    h('div', {class: 'brand'}, h('span', {class: 'logo'}), h('div', {}, h('b', {}, 'LCS Machine Lab', h('span', {class: 'sig', title: 'made by DAG'}, 'by DAG')), h('small', {}, 'Longest Common Subsequence · MPI cluster & CUDA GPU · live simulator'))),
-    h('div', {class: 'scen'}, h('label', {for: 'scenario'}, 'Scenario'), h('select', {id: 'scenario'})),
+    h('div', {class: 'brand'}, h('span', {class: 'logo'}), h('div', {}, h('b', {}, 'LCS Machine Lab', h('span', {class: 'sig', title: tr('made by DAG', 'réalisé par DAG')}, 'by DAG')), h('small', {}, tr('Longest Common Subsequence · MPI cluster & CUDA GPU · live simulator', 'Plus longue sous-séquence commune · cluster MPI & GPU CUDA')))),
+    h('div', {class: 'scen'}, h('label', {for: 'scenario'}, tr('Scenario', 'Scénario')), h('select', {id: 'scenario'})),
     h(
       'div',
       {class: 'tr'},
-      h('button', {class: 'tour', id: 'tour'}, h('i'), h('span', {}, 'Auto tour')),
+      h('button', {class: 'tour', id: 'tour'}, h('i'), h('span', {}, tr('Auto tour', 'Visite auto'))),
       h('div', {class: 'seg', id: 'quality'}),
-      h('button', {class: 'ib', id: 'snap', title: 'Save a 3840 × 2160 snapshot', html: ICON.camera}),
-      h('button', {class: 'ib', id: 'full', title: 'Full screen (F)', html: ICON.full}),
-      h('button', {class: 'ib', id: 'helpBtn', title: 'Controls (?)', html: ICON.help}),
+      h('button', {class: 'ib', id: 'snap', title: tr('Save a 3840 × 2160 snapshot', 'Enregistrer une capture 3840 × 2160'), html: ICON.camera}),
+      h('button', {class: 'ib', id: 'full', title: tr('Full screen (F)', 'Plein écran (F)'), html: ICON.full}),
+      h('button', {class: 'ib', id: 'helpBtn', title: tr('Controls (?)', 'Commandes (?)'), html: ICON.help}),
+      // language: EN | FR (the page reloads in the other language)
+      h('div', {class: 'lang', role: 'group', 'aria-label': tr('Language', 'Langue')},
+        ...[['en', 'English'], ['fr', 'Français']].map(([l, name]) => h('button', {
+          class: `lb${l === LANG ? ' sel' : ''}`,
+          type: 'button',
+          lang: l,
+          title: name,
+          'aria-pressed': l === LANG ? 'true' : 'false',
+          onclick: () => l !== LANG && setLang(l),
+        }, l.toUpperCase()))),
     ),
   );
-  const left = h('aside', {class: 'panel left', id: 'console'}, h('div', {class: 'ph'}, h('span', {}, 'Control console'), h('button', {class: 'ib sm collapse', 'data-for': 'console', html: ICON.panel})));
-  const right = h('aside', {class: 'panel right', id: 'tele'}, h('div', {class: 'ph'}, h('span', {}, 'Telemetry'), h('button', {class: 'ib sm collapse', 'data-for': 'tele', html: ICON.panel})));
+  const left = h('aside', {class: 'panel left', id: 'console'}, h('div', {class: 'ph'}, h('span', {}, tr('Control console', 'Console de commande')), h('button', {class: 'ib sm collapse', 'data-for': 'console', html: ICON.panel})));
+  const right = h('aside', {class: 'panel right', id: 'tele'}, h('div', {class: 'ph'}, h('span', {}, tr('Telemetry', 'Télémétrie')), h('button', {class: 'ib sm collapse', 'data-for': 'tele', html: ICON.panel})));
   const foot = h(
     'footer',
     {class: 'timeline'},
-    h('div', {class: 'tbtns'}, h('button', {class: 'tb play', id: 'play', html: ICON.play, title: 'Run / halt (Space)'}), h('button', {class: 'tb', id: 'stepBtn', html: ICON.step, title: 'Next event (S)'}), h('button', {class: 'tb', id: 'resetBtn', html: ICON.reset, title: 'Reset (R)'})),
+    h('div', {class: 'tbtns'}, h('button', {class: 'tb play', id: 'play', html: ICON.play, title: tr('Run / halt (Space)', 'Lancer / arrêter (Espace)')}), h('button', {class: 'tb', id: 'stepBtn', html: ICON.step, title: tr('Next event (S)', 'Événement suivant (S)')}), h('button', {class: 'tb', id: 'resetBtn', html: ICON.reset, title: tr('Reset (R)', 'Réinitialiser (R)')})),
     h('div', {class: 'scrub', id: 'scrub'}, h('canvas', {id: 'scrubC'}), h('div', {class: 'head', id: 'head'})),
     h('div', {class: 'tinfo'}, h('b', {id: 'tclock2'}, '0'), h('small', {id: 'dil'}, '')),
     h('div', {id: 'speed'}),
@@ -186,55 +197,62 @@ export function buildLayout(app) {
   const brief = h('div', {class: 'brief', id: 'brief'}, h('small', {id: 'briefK'}), h('b', {id: 'briefT'}), h('p', {id: 'briefP'}));
   // the narration: what is happening now, in plain words; at the end, how the answer was read
   const narr = h('div', {class: 'narr', id: 'narr'}, h('div', {class: 'nk', id: 'narrK'}), h('div', {class: 'nt', id: 'narrT'}), h('div', {class: 'nd', id: 'narrD'}),
-    h('button', {class: 'nx', id: 'narrX', title: 'Hide (it comes back at the next run)'}, '×'));
+    h('button', {class: 'nx', id: 'narrX', title: tr('Hide (it comes back at the next run)', 'Masquer (réapparaît à la prochaine exécution)')}, '×'));
   const tip = h('div', {class: 'tip', id: 'tip'});
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.id = 'leaders';
   const callouts = h('div', {id: 'callouts'});
-  const loading = h('div', {class: 'loading', id: 'loading'}, h('div', {class: 'lbox'}, h('b', {id: 'loadT'}, 'Solving'), h('div', {class: 'bar'}, h('i', {id: 'loadBar'})), h('small', {id: 'loadS'}, '')));
+  const loading = h('div', {class: 'loading', id: 'loading'}, h('div', {class: 'lbox'}, h('b', {id: 'loadT'}, tr('Solving', 'Résolution')), h('div', {class: 'bar'}, h('i', {id: 'loadBar'})), h('small', {id: 'loadS'}, '')));
   const help = h(
     'div',
     {class: 'modal', id: 'help'},
     h(
       'div',
       {class: 'mbox'},
-      h('h2', {}, 'Learn the basics'),
+      h('h2', {}, tr('Learn the basics', 'Les notions de base')),
       h(
         'div',
         {class: 'basics'},
         ...[
-          ['LCS', 'The longest common subsequence of X and Y: the longest string whose letters appear in both, in the same order, not necessarily next to each other. GAATTCAGTTA and GGATCGA share GATCGA.'],
-          ['The score matrix L', 'L[i][j] is the length of the LCS of the first i letters of X and the first j letters of Y. Same letters: L[i][j] = L[i−1][j−1] + 1 (diagonal). Different: the larger of the cell above and the cell on the left. L[m][n] is the answer\u2019s length.'],
-          ['Phase 2, the traceback', 'Start at L[m][n] and walk back: diagonally on equal letters (keep the letter), otherwise up or left toward the larger value. The kept letters, read backwards, are the LCS.'],
-          ['Why it can run in parallel', 'A cell only needs its neighbours above and on the left. All the cells of one anti-diagonal (i + j constant) are independent: they can be computed at the same time.'],
-          ['MPI cluster', 'Separate computers (ranks) that only share data by sending messages. Each rank owns a strip of columns; after a block of B rows it sends its last column (the halo) to the next rank, so the ranks work as a pipeline.'],
-          ['CUDA GPU', 'Thousands of small threads in 40 streaming multiprocessors. One kernel launch computes one anti-diagonal (k1, k2), or tiles of T×T cells in fast shared memory (k3).'],
+          ['LCS', tr('The longest common subsequence of X and Y: the longest string whose letters appear in both, in the same order, not necessarily next to each other. GAATTCAGTTA and GGATCGA share GATCGA.',
+            'La plus longue sous-séquence commune de X et Y : la plus longue chaîne dont les lettres apparaissent dans les deux, dans le même ordre, mais pas forcément côte à côte. GAATTCAGTTA et GGATCGA ont en commun GATCGA.')],
+          [tr('The score matrix L', 'La matrice des scores L'), tr('L[i][j] is the length of the LCS of the first i letters of X and the first j letters of Y. Same letters: L[i][j] = L[i−1][j−1] + 1 (diagonal). Different: the larger of the cell above and the cell on the left. L[m][n] is the answer\u2019s length.',
+            'L[i][j] est la longueur de la LCS des i premières lettres de X et des j premières lettres de Y. Lettres égales : L[i][j] = L[i−1][j−1] + 1 (diagonale). Lettres différentes : le maximum entre la cellule du dessus et celle de gauche. L[m][n] est la longueur de la réponse.')],
+          [tr('Phase 2, the traceback', 'Phase 2, la remontée (traceback)'), tr('Start at L[m][n] and walk back: diagonally on equal letters (keep the letter), otherwise up or left toward the larger value. The kept letters, read backwards, are the LCS.',
+            "On part de L[m][n] et on remonte : en diagonale si les lettres sont égales (on garde la lettre), sinon vers le haut ou vers la gauche, du côté de la plus grande valeur. Les lettres gardées, lues à l'envers, forment la LCS.")],
+          [tr('Why it can run in parallel', 'Pourquoi on peut paralléliser'), tr('A cell only needs its neighbours above and on the left. All the cells of one anti-diagonal (i + j constant) are independent: they can be computed at the same time.',
+            "Une cellule ne dépend que de ses voisines du dessus et de gauche. Toutes les cellules d'une même anti-diagonale (i + j constant) sont indépendantes : on peut les calculer en même temps.")],
+          [tr('MPI cluster', 'Cluster MPI'), tr('Separate computers (ranks) that only share data by sending messages. Each rank owns a strip of columns; after a block of B rows it sends its last column (the halo) to the next rank, so the ranks work as a pipeline.',
+            "Des machines séparées (les rangs) qui ne partagent leurs données qu'en s'envoyant des messages. Chaque rang possède une bande de colonnes ; après chaque bloc de B lignes, il envoie sa dernière colonne (le halo) au rang suivant : les rangs travaillent en pipeline.")],
+          [tr('CUDA GPU', 'GPU CUDA'), tr('Thousands of small threads in 40 streaming multiprocessors. One kernel launch computes one anti-diagonal (k1, k2), or tiles of T×T cells in fast shared memory (k3).',
+            'Des milliers de petits threads répartis sur 40 multiprocesseurs (SM). Un lancement de noyau calcule une anti-diagonale (k1, k2), ou des tuiles de T×T cellules dans la mémoire partagée rapide (k3).')],
         ].map(([k, v]) => h('div', {class: 'b'}, h('b', {}, k), h('span', {}, v))),
       ),
-      h('h2', {class: 'learn'}, 'Controls'),
+      h('h2', {class: 'learn'}, tr('Controls', 'Commandes')),
       h(
         'div',
         {class: 'keys'},
         ...[
-          ['Drag', 'orbit the camera'],
-          ['Right-drag / Shift-drag', 'pan'],
-          ['Wheel / pinch', 'zoom toward the cursor'],
-          ['Double-click', 'fly to the part under the cursor'],
-          ['Click a node / SM', 'select it (the matrix shows only its cells)'],
-          ['Hover a cell', 'L[i][j], who computed it and when'],
-          ['Space', 'run / halt'],
-          ['S', 'step to the next event'],
-          ['R', 'reset the run'],
-          ['1 – 9', 'camera views'],
-          ['L', 'labels on / off'],
-          ['H', 'hide the panels'],
-          ['F', 'full screen'],
-          ['T', 'auto tour'],
+          [tr('Drag', 'Glisser'), tr('orbit the camera', 'faire tourner la caméra')],
+          [tr('Right-drag / Shift-drag', 'Clic droit / Maj + glisser'), tr('pan', 'déplacer la vue')],
+          [tr('Wheel / pinch', 'Molette / pincement'), tr('zoom toward the cursor', 'zoomer vers le curseur')],
+          [tr('Double-click', 'Double-clic'), tr('fly to the part under the cursor', "aller à l'élément sous le curseur")],
+          [tr('Click a node / SM', 'Clic sur un nœud / SM'), tr('select it (the matrix shows only its cells)', 'le sélectionner (la matrice ne montre que ses cellules)')],
+          [tr('Hover a cell', "Survol d'une cellule"), tr('L[i][j], who computed it and when', "L[i][j], qui l'a calculée et quand")],
+          [tr('Space', 'Espace'), tr('run / halt', 'lancer / arrêter')],
+          ['S', tr('step to the next event', "passer à l'événement suivant")],
+          ['R', tr('reset the run', "réinitialiser l'exécution")],
+          ['1 – 9', tr('camera views', 'vues de la caméra')],
+          ['L', tr('labels on / off', 'afficher / masquer les étiquettes')],
+          ['H', tr('hide the panels', 'masquer les panneaux')],
+          ['F', tr('full screen', 'plein écran')],
+          ['T', tr('auto tour', 'visite automatique')],
         ].map(([k, v]) => h('div', {class: 'k'}, h('kbd', {}, k), h('span', {}, v))),
       ),
-      h('p', {class: 'mnote'}, 'Every number comes from the real LCS of the chosen input (same generator and hash as the C programs) and from a timing model of the MPI and CUDA programs, calibrated on their measured runs.'),
+      h('p', {class: 'mnote'}, tr('Every number comes from the real LCS of the chosen input (same generator and hash as the C programs) and from a timing model of the MPI and CUDA programs, calibrated on their measured runs.',
+        "Chaque nombre provient de la vraie LCS de l'entrée choisie (même générateur et même hash que les programmes C) et d'un modèle temporel des programmes MPI et CUDA, calibré sur leurs exécutions mesurées.")),
       h('p', {class: 'mnote sigline'}, 'LCS Machine Lab · by DAG'),
-      h('button', {class: 'btn', id: 'helpClose'}, 'Close'),
+      h('button', {class: 'btn', id: 'helpClose'}, tr('Close', 'Fermer')),
     ),
   );
   app.append(svg, callouts, top, left, right, foot, brief, narr, tip, loading, help);

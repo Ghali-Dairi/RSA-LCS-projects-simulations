@@ -15,14 +15,15 @@ import {buildRack} from './rack.js';
 import {buildRoom} from './room.js';
 import MEAS from './measured.json';
 import {MSG} from './sched.js';
+import {tr} from './lang.js';
 
 export const RACK_X = -1.8;
 export const GPU_X = 1.8;
 
 export const QUALITY = {
   hd: {label: 'HD', pr: 2.5, samples: 8, ao: true, shadow: 4096},
-  high: {label: 'High', pr: 2, samples: 4, ao: true, shadow: 2048},
-  fast: {label: 'Fast', pr: 1, samples: 2, ao: false, shadow: 1024},
+  high: {label: tr('High', 'Haute'), pr: 2, samples: 4, ao: true, shadow: 2048},
+  fast: {label: tr('Fast', 'Rapide'), pr: 1, samples: 2, ao: false, shadow: 1024},
 };
 
 export function createWorld(canvas) {

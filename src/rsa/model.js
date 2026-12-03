@@ -7,6 +7,7 @@
 // The scene and the panels only read the schedule, so nothing on screen can disagree with the run.
 
 import {finishMR} from './rsa.js';
+import {tr} from './lang.js';
 
 // ------------------------------------------------------------------------------------------------ measured costs
 const lerpLog = (tab, x) => {
@@ -44,8 +45,8 @@ export const MEASURED = {
 };
 
 export const LINKS = {
-  shm: {lat: 0.6e-6, bw: 8e9, name: 'shared memory'},
-  net: {lat: 28e-6, bw: 1.15e9, name: '10 GbE via switch'},
+  shm: {lat: 0.6e-6, bw: 8e9, name: tr('shared memory', 'mémoire partagée')},
+  net: {lat: 28e-6, bw: 1.15e9, name: tr('10 GbE via switch', '10 GbE via le commutateur')},
   pcie: {lat: 10e-6, bw: 11.5e9, name: 'PCIe 3.0 x16'},
 };
 
@@ -148,10 +149,10 @@ export function placeRanks(p, topo) {
   for (let r = 0; r < p; r++) {
     if (topo === 'cluster') {
       const node = r % 4, core = Math.floor(r / 4);
-      lanes.push({id: `r${r}`, label: `rank ${r}`, node, core, type: 'P', speed: 1});
+      lanes.push({id: `r${r}`, label: tr(`rank ${r}`, `rang ${r}`), node, core, type: 'P', speed: 1});
     } else {
       const E = r >= 8;
-      lanes.push({id: `r${r}`, label: `rank ${r}`, node: 0, core: r, type: E ? 'E' : 'P', speed: E ? MEASURED.eCore : 1});
+      lanes.push({id: `r${r}`, label: tr(`rank ${r}`, `rang ${r}`), node: 0, core: r, type: E ? 'E' : 'P', speed: E ? MEASURED.eCore : 1});
     }
   }
   return lanes;
@@ -181,7 +182,7 @@ function ensure(search, upto) {
 function searchCPU(S, search, t0, which, pl, hbits, R) {
   const p = S.lanes.length;
   const label = which === 'p' ? 'p' : 'q';
-  S.say(t0, `prime search for ${label}: odd candidates start + 2k, rows of ${R}`, 'h');
+  S.say(t0, tr(`prime search for ${label}: odd candidates start + 2k, rows of ${R}`, `recherche du nombre premier ${label} : candidats impairs start + 2k, lignes de ${R}`), 'h');
   const testRow = (row, tStart, lane) => {
     const k0 = row * R;
     ensure(search, k0 + R);
@@ -205,7 +206,7 @@ function searchCPU(S, search, t0, which, pl, hbits, R) {
       t = r.t;
       row++;
     }
-    S.say(t, `found ${label} = start + 2·${best}  (${best + 1} candidates tested)`, 'ok');
+    S.say(t, tr(`found ${label} = start + 2·${best}  (${best + 1} candidates tested)`, `${label} trouvé = start + 2·${best}  (${best + 1} candidats testés)`), 'ok');
     return {t, best};
   }
   // master / workers, exactly like backend_next_prime() of rsa_mpi.c
@@ -213,15 +214,15 @@ function searchCPU(S, search, t0, which, pl, hbits, R) {
   let tm = t0, nextRow = 0, active = 0, best = -1;
   const sendRow = (w, tSend, stop) => {
     const dt = xfer(S.lanes, 0, w, 8);
-    S.msg(0, w, tSend, tSend + dt, 8, stop ? 'ctrl' : 'ctrl', stop ? 'STOP' : `row ${nextRow}`);
-    if (S.log.length < 1500) S.say(tSend, stop ? `rank 0 → rank ${w}  MPI_Send(TAG_STOP)` : `rank 0 → rank ${w}  MPI_Send(row ${nextRow}, TAG_WORK)`);
+    S.msg(0, w, tSend, tSend + dt, 8, stop ? 'ctrl' : 'ctrl', stop ? 'STOP' : tr(`row ${nextRow}`, `ligne ${nextRow}`));
+    if (S.log.length < 1500) S.say(tSend, stop ? tr(`rank 0 → rank ${w}  MPI_Send(TAG_STOP)`, `rang 0 → rang ${w}  MPI_Send(TAG_STOP)`) : tr(`rank 0 → rank ${w}  MPI_Send(row ${nextRow}, TAG_WORK)`, `rang 0 → rang ${w}  MPI_Send(ligne ${nextRow}, TAG_WORK)`));
     return tSend + dt;
   };
   const work = (w, row, tArrive) => {
     const r = testRow(row, tArrive, w);
-    S.seg(w, tArrive, r.t, r.found >= 0 ? 'hit' : 'compute', `${label}: row ${row}`);
+    S.seg(w, tArrive, r.t, r.found >= 0 ? 'hit' : 'compute', tr(`${label}: row ${row}`, `${label} : ligne ${row}`));
     const dt = xfer(S.lanes, w, 0, 24);
-    S.msg(w, 0, r.t, r.t + dt, 24, r.found >= 0 ? 'result' : 'ctrl', r.found >= 0 ? `row ${row}: prime at ${r.found}` : `row ${row}: none`);
+    S.msg(w, 0, r.t, r.t + dt, 24, r.found >= 0 ? 'result' : 'ctrl', r.found >= 0 ? tr(`row ${row}: prime at ${r.found}`, `ligne ${row} : premier à ${r.found}`) : tr(`row ${row}: none`, `ligne ${row} : aucun`));
     q.push({arrive: r.t + dt, w, row, found: r.found, mr: r.mr});
   };
   for (let w = 1; w < p; w++) {
@@ -237,7 +238,7 @@ function searchCPU(S, search, t0, which, pl, hbits, R) {
     const m = q.shift();
     if (m.arrive > tm) S.seg(0, tm, m.arrive, 'poll', 'MPI_Recv(ANY_SOURCE)');
     tm = Math.max(tm, m.arrive) + 1e-6;
-    if (S.log.length < 1500) S.say(m.arrive, `rank ${m.w} → rank 0  MPI_Send(TAG_DONE: row ${m.row}, ${m.found >= 0 ? 'prime at +' + m.found : 'no prime'})`, m.found >= 0 ? 'ok' : '');
+    if (S.log.length < 1500) S.say(m.arrive, tr(`rank ${m.w} → rank 0  MPI_Send(TAG_DONE: row ${m.row}, ${m.found >= 0 ? 'prime at +' + m.found : 'no prime'})`, `rang ${m.w} → rang 0  MPI_Send(TAG_DONE : ligne ${m.row}, ${m.found >= 0 ? 'premier à +' + m.found : 'aucun premier'})`), m.found >= 0 ? 'ok' : '');
     if (m.found >= 0) {
       const idx = m.row * R + m.found;
       if (best < 0 || idx < best) best = idx;
@@ -259,7 +260,7 @@ function searchCPU(S, search, t0, which, pl, hbits, R) {
     S.seg(w, lastFree[w], tb, 'wait', 'MPI_Bcast(best)');
     S.msg(0, w, tm, tb, 8, 'ctrl', 'Bcast best');
   }
-  S.say(tm, `MPI_Bcast(best = ${best}) to ${p - 1} ranks — ${nextRow} rows dispatched`, 'ok');
+  S.say(tm, tr(`MPI_Bcast(best = ${best}) to ${p - 1} ranks — ${nextRow} rows dispatched`, `MPI_Bcast(best = ${best}) vers ${p - 1} rangs — ${nextRow} lignes distribuées`), 'ok');
   return {t: tb, best, rows: nextRow};
 }
 
@@ -268,7 +269,7 @@ function searchGPU(S, search, t0, which, pl, hbits) {
   const K = Math.max(256, 32 * pl);
   const [H, P, G] = [0, 1, 2];
   let t = t0, best = -1, base = 0, batch = 0;
-  S.say(t, `prime search for ${label} on the GPU: batches of ${K} candidates`, 'h');
+  S.say(t, tr(`prime search for ${label} on the GPU: batches of ${K} candidates`, `recherche du nombre premier ${label} sur le GPU : lots de ${K} candidats`), 'h');
   const copy = (dir, bytes, what) => {
     const dt = LINKS.pcie.lat + bytes / LINKS.pcie.bw;
     S.seg(P, t, t + dt, 'copy', `${dir} ${what}`);
@@ -280,7 +281,7 @@ function searchGPU(S, search, t0, which, pl, hbits) {
   };
   const kernel = (name, n, tpb, dur, info) => {
     const blocks = Math.ceil(n / tpb);
-    S.seg(H, t, t + MEASURED.launch, 'compute', `launch ${name}`);
+    S.seg(H, t, t + MEASURED.launch, 'compute', tr(`launch ${name}`, `lancement ${name}`));
     S.seg(G, t + MEASURED.launch, t + MEASURED.launch + dur, 'kernel', `${name}<<<${blocks}, ${tpb}>>>`);
     S.kernels.push({t0: t + MEASURED.launch, t1: t + MEASURED.launch + dur, name, n, tpb, blocks, info});
     S.say(t, `${name}<<<${blocks}, ${tpb}>>>  ${n} threads — ${info}`, 'k');
@@ -294,17 +295,17 @@ function searchGPU(S, search, t0, which, pl, hbits) {
     ensure(search, base + K);
     const cs = search.cands.slice(base, base + K);
     const sieveT = SMALLDIV * pl * MEASURED.sieveMod * 9; // one thread per candidate, slow 64-bit modulo on the GPU
-    kernel('k_sieve', K, 128, sieveT, `trial division by odd d < 2000, candidates ${base}..${base + K - 1}`);
+    kernel('k_sieve', K, 128, sieveT, tr(`trial division by odd d < 2000, candidates ${base}..${base + K - 1}`, `division par les d impairs < 2000, candidats ${base}..${base + K - 1}`));
     S.c.cands.add(t, K);
     copy('D2H', K, 'flags');
     const surv = cs.filter((c) => !c.killer);
-    S.seg(H, t, t + K * 4e-9, 'compute', 'compaction');
+    S.seg(H, t, t + K * 4e-9, 'compute', tr('compaction', 'compactage'));
     t += K * 4e-9;
-    S.say(t, `host: ${surv.length} of ${K} candidates survive the sieve`);
+    S.say(t, tr(`host: ${surv.length} of ${K} candidates survive the sieve`, `hôte : ${surv.length} candidats sur ${K} passent le crible`));
     if (surv.length) {
-      copy('H2D', 8 * surv.length, 'survivor indices');
+      copy('H2D', 8 * surv.length, tr('survivor indices', 'indices des survivants'));
       const rounds = Math.max(...surv.map((c) => (c.prime ? 20 : c.rounds || 1)));
-      kernel('k_mr', surv.length, 32, rounds * gpuFull(hbits), `Miller-Rabin, one survivor per thread; atomicMin keeps the smallest prime`);
+      kernel('k_mr', surv.length, 32, rounds * gpuFull(hbits), tr(`Miller-Rabin, one survivor per thread; atomicMin keeps the smallest prime`, `Miller-Rabin, un survivant par thread ; atomicMin garde le plus petit premier`));
       S.c.mr.add(t, surv.length);
       copy('D2H', 8, 'best');
       const pr = surv.find((c) => c.prime);
@@ -313,7 +314,7 @@ function searchGPU(S, search, t0, which, pl, hbits) {
     base += K;
     batch++;
   }
-  S.say(t, `found ${label} = start + 2·${best}  (${batch} batch${batch > 1 ? 'es' : ''}, ${base} candidates)`, 'ok');
+  S.say(t, tr(`found ${label} = start + 2·${best}  (${batch} batch${batch > 1 ? 'es' : ''}, ${base} candidates)`, `${label} trouvé = start + 2·${best}  (${batch} lot${batch > 1 ? 's' : ''}, ${base} candidats)`), 'ok');
   return {t, best};
 }
 
@@ -321,15 +322,15 @@ function searchGPU(S, search, t0, which, pl, hbits) {
 function bulkCPU(S, t0, n, bits, exp, values) {
   const p = S.lanes.length, nl = Math.max(1, bits / 32);
   const per = exp === 'enc' ? cpuEnc(bits) : cpuFull(bits);
-  const name = exp === 'enc' ? 'encrypt C = B^r mod m' : 'decrypt B = C^s mod m';
+  const name = exp === 'enc' ? tr('encrypt C = B^r mod m', 'chiffrement C = B^r mod m') : tr('decrypt B = C^s mod m', 'déchiffrement B = C^s mod m');
   const lbl = (i) => (values ? String(values[i]) : `#${i}`);
-  S.say(t0, `${name}: ${n} block${n > 1 ? 's' : ''} of ${bits} bits`, 'h');
+  S.say(t0, tr(`${name}: ${n} block${n > 1 ? 's' : ''} of ${bits} bits`, `${name} : ${n} bloc${n > 1 ? 's' : ''} de ${bits} bits`), 'h');
   if (p === 1) {
     let t = t0;
     const step = Math.max(1, Math.ceil(n / 256));
     for (let i = 0; i < n; i += step) {
       const k = Math.min(step, n - i);
-      S.seg(0, t, t + k * per, 'compute', step === 1 ? `block ${i}: ${lbl(i)}` : `blocks ${i}..${i + k - 1}`);
+      S.seg(0, t, t + k * per, 'compute', step === 1 ? tr(`block ${i}: ${lbl(i)}`, `bloc ${i} : ${lbl(i)}`) : tr(`blocks ${i}..${i + k - 1}`, `blocs ${i}..${i + k - 1}`));
       t += k * per;
       S.c.blocks.add(t, k);
     }
@@ -340,27 +341,27 @@ function bulkCPU(S, t0, n, bits, exp, values) {
   for (let r = 0; r < p; r++) { cnt.push(q + (r < rem ? 1 : 0)); dsp.push(r * q + Math.min(r, rem)); }
   let t = t0;
   // pack + MPI_Bcast(count)
-  S.seg(0, t, t + (n * nl * 4) / 10e9 + 1e-6, 'compute', 'pack blocks');
+  S.seg(0, t, t + (n * nl * 4) / 10e9 + 1e-6, 'compute', tr('pack blocks', 'empaquetage des blocs'));
   t += (n * nl * 4) / 10e9 + 1e-6;
   // MPI_Scatterv from rank 0, linear
-  S.say(t, `MPI_Scatterv: ${cnt.join(' / ')} blocks to ranks 0..${p - 1}`);
+  S.say(t, tr(`MPI_Scatterv: ${cnt.join(' / ')} blocks to ranks 0..${p - 1}`, `MPI_Scatterv : ${cnt.join(' / ')} blocs vers les rangs 0..${p - 1}`));
   const ready = new Array(p).fill(t);
   let ts = t;
   for (let r = 1; r < p; r++) {
     const bytes = cnt[r] * nl * 4;
     const dt = xfer(S.lanes, 0, r, bytes);
-    S.msg(0, r, ts, ts + dt, bytes, 'data', cnt[r] ? (values ? `B ${values.slice(dsp[r], dsp[r] + cnt[r]).join(' ')}` : `${cnt[r]} blocks`) : '0');
+    S.msg(0, r, ts, ts + dt, bytes, 'data', cnt[r] ? (values ? `B ${values.slice(dsp[r], dsp[r] + cnt[r]).join(' ')}` : tr(`${cnt[r]} blocks`, `${cnt[r]} blocs`)) : '0');
     S.seg(r, t, ts + dt, 'wait', 'MPI_Scatterv');
     ready[r] = ts + dt;
     ts += dt * (S.topo === 'cluster' ? 1 : 0.6);
   }
-  S.seg(0, t, ts, 'comm', 'MPI_Scatterv (root)');
+  S.seg(0, t, ts, 'comm', tr('MPI_Scatterv (root)', 'MPI_Scatterv (racine)'));
   ready[0] = ts;
   // compute
   const done = [];
   for (let r = 0; r < p; r++) {
     const dt = (cnt[r] * per) / S.lanes[r].speed;
-    S.seg(r, ready[r], ready[r] + dt, 'compute', cnt[r] ? `blocks ${dsp[r]}..${dsp[r] + cnt[r] - 1}${values ? ': ' + values.slice(dsp[r], dsp[r] + cnt[r]).join(' ') : ''}` : 'no block');
+    S.seg(r, ready[r], ready[r] + dt, 'compute', cnt[r] ? tr(`blocks ${dsp[r]}..${dsp[r] + cnt[r] - 1}${values ? ': ' + values.slice(dsp[r], dsp[r] + cnt[r]).join(' ') : ''}`, `blocs ${dsp[r]}..${dsp[r] + cnt[r] - 1}${values ? ' : ' + values.slice(dsp[r], dsp[r] + cnt[r]).join(' ') : ''}`) : tr('no block', 'aucun bloc'));
     const steps = Math.min(cnt[r], 64);
     for (let i = 1; i <= steps; i++) S.c.blocks.add(ready[r] + (dt * i) / steps, cnt[r] / steps);
     done.push(ready[r] + dt);
@@ -371,12 +372,12 @@ function bulkCPU(S, t0, n, bits, exp, values) {
     const bytes = cnt[r] * nl * 4;
     const dt = xfer(S.lanes, r, 0, bytes);
     const start = Math.max(done[r], tg - dt * 0.5);
-    S.msg(r, 0, start, start + dt, bytes, 'result', `${cnt[r]} results`);
+    S.msg(r, 0, start, start + dt, bytes, 'result', tr(`${cnt[r]} results`, `${cnt[r]} résultats`));
     S.seg(r, done[r], start + dt, 'comm', 'MPI_Gatherv');
     tg = Math.max(tg, start + dt);
   }
-  S.seg(0, done[0], tg, 'poll', 'MPI_Gatherv (root)');
-  S.say(tg, `MPI_Gatherv: results back on rank 0`, 'ok');
+  S.seg(0, done[0], tg, 'poll', tr('MPI_Gatherv (root)', 'MPI_Gatherv (racine)'));
+  S.say(tg, tr(`MPI_Gatherv: results back on rank 0`, `MPI_Gatherv : résultats rassemblés sur le rang 0`), 'ok');
   return tg;
 }
 
@@ -384,8 +385,8 @@ function bulkGPU(S, t0, n, bits, exp) {
   const nl = Math.max(1, bits / 32);
   const [H, P, G] = [0, 1, 2];
   let t = t0;
-  const name = exp === 'enc' ? 'encrypt' : 'decrypt';
-  S.say(t, `${name}: ${n} blocks, one thread per block`, 'h');
+  const name = exp === 'enc' ? tr('encrypt', 'chiffrement') : tr('decrypt', 'déchiffrement');
+  S.say(t, tr(`${name}: ${n} blocks, one thread per block`, `${name} : ${n} blocs, un thread par bloc`), 'h');
   const copy = (dir, bytes, what) => {
     const dt = LINKS.pcie.lat + bytes / LINKS.pcie.bw;
     S.seg(P, t, t + dt, 'copy', `${dir} ${what}`);
@@ -397,19 +398,19 @@ function bulkGPU(S, t0, n, bits, exp) {
   };
   S.seg(H, t, t + 0.06e-3, 'compute', 'cudaMalloc ×4');
   t += 0.06e-3;
-  copy('H2D', n * nl * 4, `${n} blocks`);
-  copy('H2D', 4 * nl * 3 + 16, 'exponent + Montgomery context');
+  copy('H2D', n * nl * 4, tr(`${n} blocks`, `${n} blocs`));
+  copy('H2D', 4 * nl * 3 + 16, tr('exponent + Montgomery context', 'exposant + contexte de Montgomery'));
   const L = exp === 'enc' ? gpuFull(bits) * (17 / bits) * 1.25 : gpuFull(bits);
   const dur = L * Math.max(1, n / gpuCap(bits));
   const blocks = Math.ceil(n / 64);
-  S.seg(H, t, t + MEASURED.launch, 'compute', 'launch k_modexp');
+  S.seg(H, t, t + MEASURED.launch, 'compute', tr('launch k_modexp', 'lancement k_modexp'));
   S.seg(G, t + MEASURED.launch, t + MEASURED.launch + dur, 'kernel', `k_modexp<<<${blocks}, 64>>>`);
   S.kernels.push({t0: t + MEASURED.launch, t1: t + MEASURED.launch + dur, name: 'k_modexp', n, tpb: 64, blocks, info: name});
-  S.say(t, `k_modexp<<<${blocks}, 64>>>  ${n} threads, same square-and-multiply in every thread (no divergence)`, 'k');
+  S.say(t, tr(`k_modexp<<<${blocks}, 64>>>  ${n} threads, same square-and-multiply in every thread (no divergence)`, `k_modexp<<<${blocks}, 64>>>  ${n} threads, le même square-and-multiply dans chaque thread (aucune divergence)`), 'k');
   for (let i = 1; i <= 32; i++) S.c.blocks.add(t + MEASURED.launch + (dur * i) / 32, n / 32);
   S.seg(H, t + MEASURED.launch, t + MEASURED.launch + dur, 'wait', 'cudaDeviceSynchronize');
   t += MEASURED.launch + dur;
-  copy('D2H', n * nl * 4, `${n} results`);
+  copy('D2H', n * nl * 4, tr(`${n} results`, `${n} résultats`));
   return t;
 }
 
@@ -420,7 +421,7 @@ function attackCPU(S, t0, sp) {
   const limit = BigInt(Math.floor(Math.sqrt(Number(m))));
   const lim = Number(limit), D = Number(d);
   const CH = 65536;
-  S.say(t0, `factor m = ${m} (${sp.bits} bits): odd d = 3, 5, 7, … ≤ √m = ${lim}`, 'h');
+  S.say(t0, tr(`factor m = ${m} (${sp.bits} bits): odd d = 3, 5, 7, … ≤ √m = ${lim}`, `factoriser m = ${m} (${sp.bits} bits) : d impairs = 3, 5, 7, … ≤ √m = ${lim}`), 'h');
   if (S.impl === 'seq') {
     const total = (D - 3) / 2 + 1;
     const steps = 200;
@@ -448,23 +449,23 @@ function attackCPU(S, t0, sp) {
         else n = Math.min(CH, Math.floor((lim - d0) / 2) + 1);
       }
       const dt = (n * MEASURED.division) / S.lanes[r].speed;
-      S.seg(r, t, t + dt, hit ? 'hit' : 'compute', `chunk ${chunk}: d ${d0}..${d0 + 2 * CH - 2}`);
+      S.seg(r, t, t + dt, hit ? 'hit' : 'compute', tr(`chunk ${chunk}: d ${d0}..${d0 + 2 * CH - 2}`, `tranche ${chunk} : d ${d0}..${d0 + 2 * CH - 2}`));
       S.c.divs.add(t + dt, n);
       ends.push(t + dt);
       slow = Math.max(slow, dt);
       if (hit) found = true;
     }
-    const tr = t + slow + sync;
-    for (let r = 0; r < p; r++) S.seg(r, ends[r], tr, 'poll', 'MPI_Allreduce(MIN)');
+    const tRound = t + slow + sync;
+    for (let r = 0; r < p; r++) S.seg(r, ends[r], tRound, 'poll', 'MPI_Allreduce(MIN)');
     if (round < 40 || found) {
-      for (let r = 1; r < p; r++) S.msg(r, 0, t + slow, tr, 8, found ? 'result' : 'ctrl', 'MIN');
-      S.say(t + slow, `round ${round}: MPI_Allreduce(MIN) → ${found ? d : 'none yet'}`, found ? 'ok' : '');
-    } else if (round === 40) S.say(t + slow, `… (one Allreduce per round of ${p} × ${CH} divisors)`);
-    t = tr;
+      for (let r = 1; r < p; r++) S.msg(r, 0, t + slow, tRound, 8, found ? 'result' : 'ctrl', 'MIN');
+      S.say(t + slow, tr(`round ${round}: MPI_Allreduce(MIN) → ${found ? d : 'none yet'}`, `tour ${round} : MPI_Allreduce(MIN) → ${found ? d : 'rien encore'}`), found ? 'ok' : '');
+    } else if (round === 40) S.say(t + slow, tr(`… (one Allreduce per round of ${p} × ${CH} divisors)`, `… (un Allreduce par tour de ${p} × ${CH} diviseurs)`));
+    t = tRound;
     round++;
     if (!found && 3 + 2 * (round * p) * CH > lim) break;
   }
-  S.say(t, `every rank knows the factor: m = ${d} × ${sp.q}  (${round} rounds)`, 'ok');
+  S.say(t, tr(`every rank knows the factor: m = ${d} × ${sp.q}  (${round} rounds)`, `tous les rangs connaissent le facteur : m = ${d} × ${sp.q}  (${round} tours)`), 'ok');
   S.rounds = round;
   return t;
 }
@@ -474,7 +475,7 @@ function attackGPU(S, t0, sp) {
   const D = Number(sp.p);
   const per = 1 << 24;
   let t = t0;
-  S.say(t, `factor m = ${sp.m} (${sp.bits} bits): one odd divisor per thread, launches of 2^24`, 'h');
+  S.say(t, tr(`factor m = ${sp.m} (${sp.bits} bits): one odd divisor per thread, launches of 2^24`, `factoriser m = ${sp.m} (${sp.bits} bits) : un diviseur impair par thread, lancements de 2^24`), 'h');
   S.seg(H, t, t + MEASURED.gpuSetup, 'compute', 'cudaMalloc + memcpy found');
   t += MEASURED.gpuSetup;
   let d0 = 3, launch = 0;
@@ -482,16 +483,16 @@ function attackGPU(S, t0, sp) {
     const hit = D < d0 + 2 * per;
     const n = hit ? (D - d0) / 2 + 1 : per;
     const dur = n / MEASURED.gpuDivRate;
-    S.seg(H, t, t + MEASURED.launch, 'compute', 'launch k_factor');
+    S.seg(H, t, t + MEASURED.launch, 'compute', tr('launch k_factor', 'lancement k_factor'));
     S.seg(G, t + MEASURED.launch, t + MEASURED.launch + dur, hit ? 'hit' : 'kernel', `k_factor<<<1024, 256>>> d ${d0}..`);
-    S.kernels.push({t0: t + MEASURED.launch, t1: t + MEASURED.launch + dur, name: 'k_factor', n: 262144, tpb: 256, blocks: 1024, info: 'grid-stride trial division'});
-    if (launch < 30 || hit) S.say(t, `k_factor<<<1024, 256>>> launch ${launch}: d from ${d0}`, 'k');
+    S.kernels.push({t0: t + MEASURED.launch, t1: t + MEASURED.launch + dur, name: 'k_factor', n: 262144, tpb: 256, blocks: 1024, info: tr('grid-stride trial division', 'divisions successives en boucle grid-stride')});
+    if (launch < 30 || hit) S.say(t, tr(`k_factor<<<1024, 256>>> launch ${launch}: d from ${d0}`, `k_factor<<<1024, 256>>> lancement ${launch} : d à partir de ${d0}`), 'k');
     S.c.divs.add(t + MEASURED.launch + dur, n);
     S.seg(H, t + MEASURED.launch, t + MEASURED.launch + dur, 'wait', 'sync');
     t += MEASURED.launch + dur;
     const dt = LINKS.pcie.lat + 8 / LINKS.pcie.bw;
     S.seg(P, t, t + dt, 'copy', 'D2H found');
-    S.msg(G, H, t, t + dt, 8, hit ? 'result' : 'ctrl', hit ? `found ${D}` : 'none');
+    S.msg(G, H, t, t + dt, 8, hit ? 'result' : 'ctrl', hit ? tr(`found ${D}`, `trouvé ${D}`) : tr('none', 'aucun'));
     S.c.copies.add(t + dt, 1);
     t += dt;
     launch++;
@@ -509,9 +510,9 @@ export function buildSchedule(run) {
   const impl = run.impl;
   const topo = impl === 'mpi' ? run.topo : 'single';
   const lanes = impl === 'cuda'
-    ? [{id: 'host', label: 'host CPU (Xeon)', node: 9}, {id: 'pcie', label: 'PCIe 3.0 x16', node: 9}, {id: 'gpu', label: 'Tesla T4 · 40 SMs', node: 9}]
+    ? [{id: 'host', label: tr('host CPU (Xeon)', 'CPU hôte (Xeon)'), node: 9}, {id: 'pcie', label: 'PCIe 3.0 x16', node: 9}, {id: 'gpu', label: tr('Tesla T4 · 40 SMs', 'Tesla T4 · 40 SM'), node: 9}]
     : placeRanks(impl === 'seq' ? 1 : run.p, topo);
-  if (impl === 'mpi' && run.p > 1) lanes[0].label = run.scenario === 'keygen' ? 'rank 0 · master' : 'rank 0 · root';
+  if (impl === 'mpi' && run.p > 1) lanes[0].label = run.scenario === 'keygen' ? tr('rank 0 · master', 'rang 0 · maître') : tr('rank 0 · root', 'rang 0 · racine');
   const S = new Schedule({run, impl, topo, lanes});
   let t = 0;
   const D = run.data;
@@ -521,53 +522,53 @@ export function buildSchedule(run) {
     const pad = (b) => String(b).padStart(C.bw || 3, '0');
     const bits = 64;
     const who = run.scenario === 'alice' ? ['Alice', 'Bob'] : ['', ''];
-    S.say(0, `${who[0] || 'key'}: p = ${C.p}, q = ${C.q} → m = ${C.m}, φ(m) = ${C.phi}, r = ${C.r}`, 'h');
+    S.say(0, tr(`${who[0] || 'key'}: p = ${C.p}, q = ${C.q} → m = ${C.m}, φ(m) = ${C.phi}, r = ${C.r}`, `${who[0] || 'clé'} : p = ${C.p}, q = ${C.q} → m = ${C.m}, φ(m) = ${C.phi}, r = ${C.r}`), 'h');
     for (const st of C.euclid) S.say(0, `   ${st}`);
-    S.say(0, `s = r⁻¹ mod φ(m) = ${C.s}${C.sCourse !== C.s ? `  (course: ${C.sCourse} = ${C.s} + φ)` : ''}`, 'ok');
-    S.seg(0, 0, 2e-6, 'compute', 'extended Euclid');
-    S.mark(2e-6, 'key', `public (m, r) = (${C.m}, ${C.r}) · private (m, s) = (${C.m}, ${C.sCourse})`);
+    S.say(0, `s = r⁻¹ mod φ(m) = ${C.s}${C.sCourse !== C.s ? tr(`  (course: ${C.sCourse} = ${C.s} + φ)`, `  (cours : ${C.sCourse} = ${C.s} + φ)`) : ''}`, 'ok');
+    S.seg(0, 0, 2e-6, 'compute', tr('extended Euclid', 'Euclide étendu'));
+    S.mark(2e-6, 'key', tr(`public (m, r) = (${C.m}, ${C.r}) · private (m, s) = (${C.m}, ${C.sCourse})`, `publique (m, r) = (${C.m}, ${C.r}) · privée (m, s) = (${C.m}, ${C.sCourse})`));
     t = 2e-6;
-    S.say(t, `${who[1] ? who[1] + ': ' : ''}'${C.plain}' → ${C.digits} → blocks ${C.blocks.map(pad).join(' ')}`, 'h');
+    S.say(t, tr(`${who[1] ? who[1] + ': ' : ''}'${C.plain}' → ${C.digits} → blocks ${C.blocks.map(pad).join(' ')}`, `${who[1] ? who[1] + ' : ' : ''}'${C.plain}' → ${C.digits} → blocs ${C.blocks.map(pad).join(' ')}`), 'h');
     S.mark(t, 'plain', C.blocks.map(pad).join(' '));
     const t1 = impl === 'cuda' ? bulkGPU(S, t, C.blocks.length, bits, 'enc') : bulkCPU(S, t, C.blocks.length, bits, 'enc', C.blocks.map(pad));
-    S.phase(t, t1, `${who[1] || ''} encrypts C = B^${C.r} mod ${C.m}`.trim());
+    S.phase(t, t1, tr(`${who[1] || ''} encrypts C = B^${C.r} mod ${C.m}`.trim(), who[1] ? `${who[1]} chiffre C = B^${C.r} mod ${C.m}` : `chiffrement C = B^${C.r} mod ${C.m}`));
     S.mark(t1, 'cipher', C.cipher.map((c) => String(c).padStart(C.width, '0')).join(' '));
-    S.say(t1, `ciphertext: ${C.cipher.map((c) => String(c).padStart(C.width, '0')).join(' ')}`, 'ok');
+    S.say(t1, `${tr('ciphertext:', 'texte chiffré :')} ${C.cipher.map((c) => String(c).padStart(C.width, '0')).join(' ')}`, 'ok');
     const t2 = impl === 'cuda' ? bulkGPU(S, t1, C.blocks.length, bits, 'dec') : bulkCPU(S, t1, C.blocks.length, bits, 'dec', C.cipher.map((c) => String(c).padStart(C.width, '0')));
-    S.phase(t1, t2, `${who[0] || ''} decrypts B = C^${C.sCourse} mod ${C.m}`.trim());
+    S.phase(t1, t2, tr(`${who[0] || ''} decrypts B = C^${C.sCourse} mod ${C.m}`.trim(), who[0] ? `${who[0]} déchiffre B = C^${C.sCourse} mod ${C.m}` : `déchiffrement B = C^${C.sCourse} mod ${C.m}`));
     S.mark(t2, 'back', `${C.back.map(pad).join(' ')} → '${C.plain}'`);
     if (C.euclid2) {
-      S.say(t2, 'extended Euclid on (4090, 453) — course page 3:', 'h');
+      S.say(t2, tr('extended Euclid on (4090, 453) — course page 3:', 'Euclide étendu sur (4090, 453) — cours, page 3 :'), 'h');
       for (const st of C.euclid2.steps) S.say(t2, `   ${st}`);
-      S.say(t2, `1 = ${C.euclid2.u}·4090 + ${C.euclid2.v}·453   (course: −209 and 1887)`, 'ok');
+      S.say(t2, `1 = ${C.euclid2.u}·4090 + ${C.euclid2.v}·453   ${tr('(course: −209 and 1887)', '(cours : −209 et 1887)')}`, 'ok');
       S.mark(t2, 'euclid2', `1 = ${C.euclid2.u}·4090 + ${C.euclid2.v}·453`);
     }
-    S.say(t2, `decrypted: ${C.back.map(pad).join(' ')} → '${C.plain}'  ✓ ${run.scenario === 'custom' ? 'decrypted = the message' : 'course values'}`, 'ok');
+    S.say(t2, tr(`decrypted: ${C.back.map(pad).join(' ')} → '${C.plain}'  ✓ ${run.scenario === 'custom' ? 'decrypted = the message' : 'course values'}`, `déchiffré : ${C.back.map(pad).join(' ')} → '${C.plain}'  ✓ ${run.scenario === 'custom' ? 'déchiffré = le message' : 'valeurs du cours'}`), 'ok');
   } else if (run.scenario === 'keygen') {
     const K = D.key, pl = run.bits / 64, hb = run.bits / 2;
     const f = impl === 'cuda' ? (s, t0, w) => searchGPU(S, s, t0, w, pl, hb) : (s, t0, w) => searchCPU(S, s, t0, w, pl, hb, run.row);
     const a = f(K.P, 0, 'p');
-    S.phase(0, a.t, 'prime search p');
+    S.phase(0, a.t, tr('prime search p', 'recherche du nombre premier p'));
     S.mark(a.t, 'p', `p = start + 2·${a.best}`);
     const b = f(K.Q, a.t, 'q');
-    S.phase(a.t, b.t, 'prime search q');
+    S.phase(a.t, b.t, tr('prime search q', 'recherche du nombre premier q'));
     S.mark(b.t, 'q', `q = start + 2·${b.best}`);
     if (impl !== 'cuda') S.seg(0, b.t, b.t + 3e-6, 'compute', 'm = pq, φ, s = r⁻¹ mod φ');
-    S.mark(b.t + 3e-6, 'key', `${run.bits}-bit key ready`);
-    S.say(b.t + 3e-6, `m = p·q (${run.bits} bits), φ = (p−1)(q−1), s = 65537⁻¹ mod φ — same key as ./bin/rsa_seq keygen -b ${run.bits} -s ${run.seed}`, 'ok');
+    S.mark(b.t + 3e-6, 'key', tr(`${run.bits}-bit key ready`, `clé de ${run.bits} bits prête`));
+    S.say(b.t + 3e-6, tr(`m = p·q (${run.bits} bits), φ = (p−1)(q−1), s = 65537⁻¹ mod φ — same key as ./bin/rsa_seq keygen -b ${run.bits} -s ${run.seed}`, `m = p·q (${run.bits} bits), φ = (p−1)(q−1), s = 65537⁻¹ mod φ — même clé que ./bin/rsa_seq keygen -b ${run.bits} -s ${run.seed}`), 'ok');
     S.kp = a.best; S.kq = b.best;
   } else if (run.scenario === 'bulk') {
     const t1 = impl === 'cuda' ? bulkGPU(S, 0, run.blocks, run.bits, 'enc') : bulkCPU(S, 0, run.blocks, run.bits, 'enc');
-    S.phase(0, t1, `encrypt ${run.blocks} blocks`);
-    S.mark(t1, 'enc', `${run.blocks} blocks encrypted`);
+    S.phase(0, t1, tr(`encrypt ${run.blocks} blocks`, `chiffrement de ${run.blocks} blocs`));
+    S.mark(t1, 'enc', tr(`${run.blocks} blocks encrypted`, `${run.blocks} blocs chiffrés`));
     const t2 = impl === 'cuda' ? bulkGPU(S, t1, run.blocks, run.bits, 'dec') : bulkCPU(S, t1, run.blocks, run.bits, 'dec');
-    S.phase(t1, t2, `decrypt ${run.blocks} blocks`);
+    S.phase(t1, t2, tr(`decrypt ${run.blocks} blocks`, `déchiffrement de ${run.blocks} blocs`));
     S.mark(t2, 'dec', `decrypt(encrypt(x)) == x`);
     S.tEnc = t1; S.tDec = t2 - t1;
   } else if (run.scenario === 'attack') {
     const sp = D.semi;
     const t1 = impl === 'cuda' ? attackGPU(S, 0, sp) : attackCPU(S, 0, sp);
-    S.phase(0, t1, `trial division of m (${sp.bits} bits)`);
+    S.phase(0, t1, tr(`trial division of m (${sp.bits} bits)`, `divisions successives sur m (${sp.bits} bits)`));
     S.mark(t1, 'factor', `m = ${sp.p} × ${sp.q}`);
   }
   return S.finish();

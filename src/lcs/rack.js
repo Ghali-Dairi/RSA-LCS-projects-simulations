@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {box, brushed, canvasTex, COL, cyl, honeycomb, led, M, RANK_COLORS, roundRect, textPlane} from './mats.js';
+import {tr} from './lang.js';
 
 export const U = 0.04445;
 const BASE = 0.12;
@@ -105,12 +106,12 @@ function nodeBezelTex(r) {
     roundRect(g, 664, 26, 18, 70, 6);
     g.fill();
     g.fillStyle = '#16191d';
-    g.font = '800 34px Inter';
+    g.font = tr('800 34px Inter', '800 30px Inter');
     g.textBaseline = 'middle';
-    g.fillText(`NODE ${r}`, 694, 50);
+    g.fillText(tr(`NODE ${r}`, `NŒUD ${r}`), 694, 50);
     g.font = '600 20px Inter';
     g.fillStyle = '#4a5058';
-    g.fillText(`MPI rank ${r}`, 694, 80);
+    g.fillText(tr(`MPI rank ${r}`, `rang MPI ${r}`), 694, 80);
     // panel behind the LEDs / port / button
     g.fillStyle = '#2c3036';
     roundRect(g, 856, 14, 118, h - 28, 8);
@@ -132,7 +133,7 @@ function switchBezelTex() {
     g.fillText('TOR SWITCH', 54, 34);
     g.font = '600 15px Inter';
     g.fillStyle = '#9ca2ab';
-    g.fillText('24 × 10GbE · MPI fabric', 54, 62);
+    g.fillText(tr('24 × 10GbE · MPI fabric', '24 × 10GbE · réseau MPI'), 54, 62);
     for (let k = 0; k < 24; k++) {
       const col = k % 12;
       const row = Math.floor(k / 12);
@@ -196,7 +197,7 @@ export function buildRack() {
     const rail = box(0.024, 24 * U, 0.004, new THREE.MeshStandardMaterial({map: railTex, metalness: 0.5, roughness: 0.5}), x, BASE + 12 * U, FRONT - 0.006, root);
     rail.castShadow = false;
   }
-  const title = textPlane('MPI CLUSTER · 8 NODES', {h: 0.022, color: '#e8eaed', weight: 800});
+  const title = textPlane(tr('MPI CLUSTER · 8 NODES', 'CLUSTER MPI · 8 NŒUDS'), {h: 0.022, color: '#e8eaed', weight: 800});
   title.position.set(0, H - 0.015, 0.502);
   root.add(title);
 
